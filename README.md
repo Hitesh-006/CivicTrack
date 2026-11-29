@@ -29,9 +29,9 @@ The app runs without Supabase values and shows what is missing.
 | `npm run check` | Lint, unit tests, type check and production build |
 | `npm run preview` | Serve the production build |
 
-## UI components (manual step, not yet done)
+## UI components 
 
-    npx shadcn@latest init -t vite -b radix -p nova
+    shadcn/ui is initialised. Components are in src/components/ui
 
 Review the diff (it edits `src/index.css`), then run `npm run check`.
 
