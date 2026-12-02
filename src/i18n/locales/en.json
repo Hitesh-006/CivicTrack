@@ -266,7 +266,8 @@
     "inViewTitle": "Issues in this map view",
     "loadingIssues": "Loading issues…",
     "none": "No verified issues in this view. Move or zoom the map, or change the filters.",
-    "mapRegion": "Map of verified issues"
+    "mapRegion": "Map of verified issues",
+    "clearFilters": "Clear filters"
   },
   "legend": {
     "severityTitle": "Severity (marker colour and number)",

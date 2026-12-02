@@ -91,7 +91,9 @@ test('choosing a place with the keyboard moves the map and loads issues for that
     })
     .toBe(true)
   await expect(page.getByRole('button', { name: /Pothole on 5th Main/ }).first()).toBeVisible()
-  await expect(page.locator('.leaflet-marker-icon')).toHaveCount(2)
+  // Two reports a short walk apart gather into one numbered cluster at this zoom.
+  await expect(page.locator('.leaflet-marker-icon')).toHaveCount(1)
+  await expect(page.locator('.leaflet-marker-icon')).toHaveText('2')
   await expect(page.getByRole('link', { name: 'Geoapify' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'OpenStreetMap' })).toBeVisible()
 })
@@ -144,7 +146,8 @@ test('filters are sent to the database', async ({ page }) => {
   const calls = await mockSupabase(page, { issues })
   await mockGeoapify(page)
   await page.goto('/explore')
-  await page.getByLabel('Pothole', { exact: true }).check()
+  await page.locator('label', { hasText: 'Pothole' }).click()
+  await expect(page.getByLabel('Pothole', { exact: true })).toBeChecked()
   await page.getByLabel('Minimum severity').selectOption('3')
   await expect
     .poll(() => {

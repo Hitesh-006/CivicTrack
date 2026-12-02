@@ -18,6 +18,7 @@ import { env } from '@/lib/supabase'
 import { useDebouncedValue } from '@/lib/useDebouncedValue'
 
 import { MapLegend } from '@/features/map/MapLegend'
+import { categoryIcons } from '@/features/map/categoryIcons'
 
 const IssueMap = lazy(() => import('@/features/map/IssueMap').then((m) => ({ default: m.IssueMap })))
 
@@ -32,8 +33,6 @@ export function ExplorePage() {
   const [minSeverity, setMinSeverity] = useState<number | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [focusKey, setFocusKey] = useState(0)
-  // Open on wide screens; collapsed on phones so the map stays near the top.
-  const [filtersOpen, setFiltersOpen] = useState(() => window.matchMedia('(min-width: 1024px)').matches)
 
   const profile = useQuery({
     queryKey: ['profile', userId],
@@ -65,9 +64,9 @@ export function ExplorePage() {
     setPicked((current) => (current.includes(category) ? current.filter((c) => c !== category) : [...current, category]))
 
   return (
-    <main id="main" className="m-fade mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
-      <h1 className="text-3xl font-bold tracking-tight">{t('explore.title')}</h1>
-      <p className="mt-2 max-w-[62ch] text-muted-foreground">
+    <main id="main" className="m-fade mx-auto w-full max-w-7xl px-4 py-6 sm:px-6">
+      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{t('explore.title')}</h1>
+      <p className="mt-1 max-w-[70ch] text-sm text-muted-foreground">
         {t('explore.intro')}
       </p>
 
@@ -79,7 +78,7 @@ export function ExplorePage() {
         </div>
       ) : (
         <>
-          <div className="mt-6 max-w-xl">
+          <div className="mt-4 max-w-xl">
             <PlaceSearch
               apiKey={geoKey}
               onSelect={(chosen) => {
@@ -105,47 +104,65 @@ export function ExplorePage() {
             )}
           </div>
 
-          <details
-            className="mt-6"
-            open={filtersOpen}
-            onToggle={(event) => setFiltersOpen(event.currentTarget.open)}
-          >
-            <summary className="cursor-pointer text-sm font-medium">
-              {picked.length > 0 || minSeverity !== null ? t('explore.filtersActive') : t('explore.filters')}
-            </summary>
-          <fieldset className="mt-3">
-            <legend className="text-sm font-medium">{t('explore.kinds')}</legend>
-            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2">
-              {categories.map((category) => (
-                <label key={category} className="flex items-center gap-2 text-sm">
-                  <input type="checkbox" checked={picked.includes(category)} onChange={() => toggle(category)} />
-                  {t(`category.${category}`)}
+          <div className="mt-4 min-w-0 space-y-3 rounded-2xl border bg-card p-3 shadow-sm">
+            <fieldset className="min-w-0">
+              <legend className="sr-only">{t('explore.kinds')}</legend>
+              <div className="relative flex gap-2 overflow-x-auto pb-1">
+                {categories.map((category) => {
+                  const Icon = categoryIcons[category]
+                  return (
+                    <label key={category} className="shrink-0 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        className="peer sr-only"
+                        checked={picked.includes(category)}
+                        onChange={() => toggle(category)}
+                      />
+                      <span className="flex items-center gap-1.5 rounded-full border bg-background px-3 py-1.5 text-sm transition-colors hover:bg-accent peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primary-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-ring">
+                        <Icon aria-hidden size={15} />
+                        {t(`category.${category}`)}
+                      </span>
+                    </label>
+                  )
+                })}
+              </div>
+            </fieldset>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+              <div className="flex items-center gap-2">
+                <label htmlFor="severity" className="font-medium">
+                  {t('explore.minSeverity')}
                 </label>
-              ))}
+                <select
+                  id="severity"
+                  value={minSeverity ?? ''}
+                  onChange={(event) => setMinSeverity(event.target.value ? Number(event.target.value) : null)}
+                  className="rounded-md border border-input bg-background px-2 py-1.5"
+                >
+                  <option value="">{t('explore.anySeverity')}</option>
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <option key={n} value={n}>
+                      {t('severity.orHigher', { n })}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <p className="text-muted-foreground">{t('explore.allShown')}</p>
+              {(picked.length > 0 || minSeverity !== null) && (
+                <button
+                  type="button"
+                  className="underline"
+                  onClick={() => {
+                    setPicked([])
+                    setMinSeverity(null)
+                  }}
+                >
+                  {t('explore.clearFilters')}
+                </button>
+              )}
             </div>
-            <p className="mt-1 text-sm text-muted-foreground">{t('explore.allShown')}</p>
-          </fieldset>
-          <div className="mt-4">
-            <label htmlFor="severity" className="block text-sm font-medium">
-              {t('explore.minSeverity')}
-            </label>
-            <select
-              id="severity"
-              value={minSeverity ?? ''}
-              onChange={(event) => setMinSeverity(event.target.value ? Number(event.target.value) : null)}
-              className="mt-1 rounded-md border border-input bg-background px-3 py-2 text-sm"
-            >
-              <option value="">{t('explore.anySeverity')}</option>
-              {[1, 2, 3, 4, 5].map((n) => (
-                <option key={n} value={n}>
-                  {t('severity.orHigher', { n })}
-                </option>
-              ))}
-            </select>
           </div>
-          </details>
 
-          <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_20rem]">
+          <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_22rem]">
             <div>
               <Suspense fallback={<p role="status">{t('explore.loadingMap')}</p>}>
                 <IssueMap
@@ -169,7 +186,12 @@ export function ExplorePage() {
                 <Notice tone="success">{t('explore.capped')}</Notice>
               )}
               {selected && (
-                <section className="rounded-md border bg-card p-4" aria-labelledby="detail-title">
+                <section
+                  className="overflow-hidden rounded-2xl border bg-card shadow-sm"
+                  aria-labelledby="detail-title"
+                >
+                  <div aria-hidden className="h-1.5" style={{ background: severityColor(selected.severity) }} />
+                  <div className="p-4">
                   <h2 id="detail-title" className="font-semibold">
                     {selected.title}
                   </h2>
@@ -178,12 +200,13 @@ export function ExplorePage() {
                     <div><dt className="inline font-medium">{t('explore.statusLabel')}: </dt><dd className="inline">{t(`status.${selected.status}`)}</dd></div>
                     <div>
                       <dt className="inline font-medium">{t('explore.severityLabel')}: </dt>
-                      <dd className="inline" style={{ color: severityColor(selected.severity) }}>{selected.severity === null ? t('severity.notRated') : t('severity.label', { n: selected.severity })}</dd>
+                      <dd className="inline font-medium" style={{ color: severityColor(selected.severity) }}>{selected.severity === null ? t('severity.notRated') : t('severity.label', { n: selected.severity })}</dd>
                     </div>
                     <div><dt className="inline font-medium">{t('explore.reported')}: </dt><dd className="inline">{formatDate(selected.created_at, currentLanguage())}</dd></div>
                   </dl>
                   {selected.description && <p className="mt-2 text-sm text-muted-foreground">{selected.description}</p>}
                   <p className="mt-2 text-xs text-muted-foreground">{t('explore.approvedNote')}</p>
+                  </div>
                 </section>
               )}
               <section aria-labelledby="in-view-title">
@@ -197,22 +220,34 @@ export function ExplorePage() {
                     {t('explore.none')}
                   </p>
                 ) : (
-                  <ul className="m-slide mt-2 divide-y rounded-md border bg-card">
-                    {list.map((issue) => (
-                      <li key={issue.id}>
-                        <button
-                          type="button"
-                          onClick={() => setSelectedId(issue.id)}
-                          aria-pressed={issue.id === selectedId}
-                          className="w-full px-3 py-2 text-left text-sm hover:bg-accent aria-pressed:bg-accent"
-                        >
-                          <span className="block font-medium">{issue.title}</span>
-                          <span className="text-muted-foreground">
-                            {t(`category.${issue.category}`)}, {t(`status.${issue.status}`)}
-                          </span>
-                        </button>
-                      </li>
-                    ))}
+                  <ul className="m-slide mt-2 max-h-[28rem] space-y-2 overflow-y-auto pr-1 lg:max-h-[calc(100dvh-26rem)]">
+                    {list.map((issue) => {
+                      const Icon = categoryIcons[issue.category]
+                      return (
+                        <li key={issue.id}>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedId(issue.id)}
+                            aria-pressed={issue.id === selectedId}
+                            className="flex w-full items-center gap-3 rounded-xl border bg-card px-3 py-2.5 text-left text-sm transition-colors hover:bg-accent aria-pressed:border-primary aria-pressed:bg-accent"
+                          >
+                            <span
+                              aria-hidden
+                              className="flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-white text-white shadow ring-1 ring-black/10"
+                              style={{ background: severityColor(issue.severity) }}
+                            >
+                              <Icon size={17} strokeWidth={2.25} />
+                            </span>
+                            <span className="min-w-0">
+                              <span className="block truncate font-medium">{issue.title}</span>
+                              <span className="text-muted-foreground">
+                                {t(`category.${issue.category}`)}, {t(`status.${issue.status}`)}
+                              </span>
+                            </span>
+                          </button>
+                        </li>
+                      )
+                    })}
                   </ul>
                 )}
               </section>
