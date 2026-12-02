@@ -11,12 +11,6 @@ export class ImageError extends Error {
   }
 }
 
-export const imageErrorMessage: Record<ImageError['kind'], string> = {
-  type: 'Use a JPEG, PNG or WebP photo.',
-  size: 'That photo is larger than 15 MB. Choose a smaller one.',
-  decode: 'That file could not be read as a photo. Try another one.',
-}
-
 /** Reads the file signature, because the file name and type can be wrong. */
 export function sniffImageType(bytes: Uint8Array): 'jpeg' | 'png' | 'webp' | null {
   const at = (i: number) => bytes[i] ?? -1

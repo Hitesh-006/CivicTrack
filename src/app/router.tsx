@@ -1,22 +1,28 @@
 import { createBrowserRouter } from 'react-router'
+import { useTranslation } from 'react-i18next'
 import { RequireAuth } from '@/features/auth/RequireAuth'
 import { PlannedPage } from '@/pages/PlannedPage'
 import { AdaptiveLayout } from './AdaptiveLayout'
 import { AppShell } from './AppShell'
 import { PublicLayout } from './PublicLayout'
 
-const planned = (title: string, phase: number, summary: string) => (
-  <PlannedPage title={title} phase={phase} summary={summary} />
+const planned = (id: 'neighbourhood' | 'surveys' | 'feedback' | 'status', phase: number) => (
+  <PlannedPage id={id} phase={phase} />
 )
+
+function HydrateFallback() {
+  const { t } = useTranslation()
+  return (
+    <p role="status" className="p-8 text-center">
+      {t('common.loading')}
+    </p>
+  )
+}
 
 /** Pages load on demand so the first visit downloads less. */
 export const router = createBrowserRouter([
   {
-    hydrateFallbackElement: (
-      <p role="status" className="p-8 text-center">
-        Loading…
-      </p>
-    ),
+    hydrateFallbackElement: <HydrateFallback />,
     children: [
       {
         element: <PublicLayout />,
@@ -34,7 +40,7 @@ export const router = createBrowserRouter([
         element: <AdaptiveLayout />,
         children: [
           { path: 'explore', lazy: async () => ({ Component: (await import('@/pages/ExplorePage')).ExplorePage }) },
-          { path: 'status', element: planned('System status', 11, 'Live checks for the website, sign-in, database and map services.') },
+          { path: 'status', element: planned('status', 11) },
         ],
       },
       {
@@ -46,10 +52,10 @@ export const router = createBrowserRouter([
               { path: 'dashboard', lazy: async () => ({ Component: (await import('@/pages/DashboardPage')).DashboardPage }) },
               { path: 'profile', lazy: async () => ({ Component: (await import('@/pages/ProfilePage')).ProfilePage }) },
               { path: 'report', lazy: async () => ({ Component: (await import('@/pages/ReportPage')).ReportPage }) },
-              { path: 'neighbourhood', element: planned('My neighbourhood', 9, 'Issues, history and the Civic Health Index for your locality.') },
+              { path: 'neighbourhood', element: planned('neighbourhood', 9) },
               { path: 'my-reports', lazy: async () => ({ Component: (await import('@/pages/MyReportsPage')).MyReportsPage }) },
-              { path: 'surveys', element: planned('Surveys', 9, 'Short periodic surveys about your neighbourhood.') },
-              { path: 'feedback', element: planned('Feedback', 11, 'Report bugs, suggest features and flag wrong map information.') },
+              { path: 'surveys', element: planned('surveys', 9) },
+              { path: 'feedback', element: planned('feedback', 11) },
             ],
           },
         ],

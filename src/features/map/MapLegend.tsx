@@ -1,12 +1,14 @@
-import { categories, categoryLabels, severityColor } from '@/features/issues/categories'
+import { useTranslation } from 'react-i18next'
+import { categories, severityColor } from '@/features/issues/categories'
 import { categoryIcons } from './categoryIcons'
 
 /** Explains the marker symbols and colours. Lives under the map so it never covers it. */
 export function MapLegend() {
+  const { t } = useTranslation()
   return (
     <div className="mt-3 space-y-3 rounded-md border bg-card p-3 text-sm">
       <div>
-        <p className="font-medium">Severity (marker colour and number)</p>
+        <p className="font-medium">{t('legend.severityTitle')}</p>
         <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
           {[1, 2, 3, 4, 5].map((n) => (
             <li key={n} className="flex items-center gap-1.5">
@@ -17,17 +19,17 @@ export function MapLegend() {
               >
                 {n}
               </span>
-              {n === 1 ? '1 minor' : n === 5 ? '5 dangerous' : n}
+              {n === 1 ? t('legend.minor') : n === 5 ? t('legend.dangerous') : n}
             </li>
           ))}
           <li className="flex items-center gap-1.5">
             <span aria-hidden="true" className="inline-block size-5 rounded-full" style={{ background: severityColor(null) }} />
-            Not yet rated
+            {t('legend.notRated')}
           </li>
         </ul>
       </div>
       <details>
-        <summary className="cursor-pointer font-medium">Category symbols</summary>
+        <summary className="cursor-pointer font-medium">{t('legend.categories')}</summary>
         <ul className="mt-2 grid gap-1 sm:grid-cols-2">
           {categories.map((c) => {
             const Icon = categoryIcons[c]
@@ -36,7 +38,7 @@ export function MapLegend() {
                 <span aria-hidden="true" className="inline-flex size-6 items-center justify-center rounded-full bg-slate-700 text-white">
                   <Icon size={14} strokeWidth={2.25} />
                 </span>
-                {categoryLabels[c]}
+                {t(`category.${c}`)}
               </li>
             )
           })}

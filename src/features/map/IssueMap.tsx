@@ -2,9 +2,10 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { createElement, useEffect } from 'react'
 import { flushSync } from 'react-dom'
+import { useTranslation } from 'react-i18next'
 import { createRoot } from 'react-dom/client'
 import { CircleMarker, MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-leaflet'
-import { categoryLabels, severityColor } from '@/features/issues/categories'
+import { severityColor } from '@/features/issues/categories'
 import { categoryIcons } from './categoryIcons'
 import type { Bounds } from '@/features/issues/api'
 import type { IssueSummary } from '@/lib/database.types'
@@ -92,9 +93,10 @@ type Props = {
 }
 
 export function IssueMap({ apiKey, start, target, focusKey, issues, selectedId, onSelect, onBoundsChange }: Props) {
+  const { t } = useTranslation()
   return (
     // react-leaflet does not pass aria attributes through, so the label sits on a wrapper.
-    <div role="region" aria-label="Map of verified issues">
+    <div role="region" aria-label={t('explore.mapRegion')}>
     <MapContainer
       center={[start.lat, start.lng]}
       zoom={12}
@@ -116,7 +118,7 @@ export function IssueMap({ apiKey, start, target, focusKey, issues, selectedId, 
           key={issue.id}
           position={[issue.lat, issue.lng]}
           icon={markerIcon(issue, issue.id === selectedId)}
-          title={`${categoryLabels[issue.category]}: ${issue.title}`}
+          title={`${t(`category.${issue.category}`)}: ${issue.title}`}
           // The list beside the map is the keyboard route; 300 markers would otherwise be 300 tab stops.
           keyboard={false}
           eventHandlers={{ click: () => onSelect(issue.id) }}

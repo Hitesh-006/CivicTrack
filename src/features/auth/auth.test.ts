@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { authErrorMessage } from './errors'
+import { authErrorKey } from './errors'
 import { safeRedirect } from './redirect'
 import { registerSchema } from './schemas'
 
@@ -40,12 +40,13 @@ describe('safeRedirect', () => {
   )
 })
 
-describe('authErrorMessage', () => {
-  it('explains known errors', () => {
-    expect(authErrorMessage({ code: 'invalid_credentials' })).toMatch(/incorrect/)
+describe('authErrorKey', () => {
+  it('maps known errors to their message key', () => {
+    expect(authErrorKey({ code: 'invalid_credentials' })).toBe('authErrors.invalid_credentials')
   })
 
   it('does not echo unknown server text', () => {
-    expect(authErrorMessage({ code: 'x', message: 'internal detail' })).not.toMatch(/internal/)
+    expect(authErrorKey({ code: 'x', message: 'internal detail' })).toBe('authErrors.generic')
+    expect(authErrorKey('oops')).toBe('authErrors.generic')
   })
 })

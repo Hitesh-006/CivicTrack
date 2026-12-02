@@ -1,12 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
 import { useId, useState, type KeyboardEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useDebouncedValue } from '@/lib/useDebouncedValue'
-import { GeoSearchError, searchErrorMessage, searchPlaces, type Place } from './geoapify'
+import { GeoSearchError, searchErrorKey, searchPlaces, type Place } from './geoapify'
 
 const MIN_CHARS = 3
 
 /** Accessible search box (ARIA combobox). Requests wait for a pause in typing and are cached. */
 export function PlaceSearch({ apiKey, onSelect }: { apiKey: string; onSelect: (place: Place) => void }) {
+  const { t } = useTranslation()
   const id = useId()
   const listId = `${id}-list`
   const [text, setText] = useState('')
@@ -54,14 +56,14 @@ export function PlaceSearch({ apiKey, onSelect }: { apiKey: string; onSelect: (p
 
   let status = ''
   if (search.isError) {
-    status = search.error instanceof GeoSearchError ? searchErrorMessage[search.error.kind] : searchErrorMessage.response
-  } else if (enabled && search.isFetching) status = 'Searching…'
-  else if (enabled && search.isSuccess) status = places.length > 0 ? `${places.length} places found` : 'No places found'
+    status = t(searchErrorKey[search.error instanceof GeoSearchError ? search.error.kind : 'response'])
+  } else if (enabled && search.isFetching) status = t('geo.searching')
+  else if (enabled && search.isSuccess) status = places.length > 0 ? t('geo.found', { count: places.length }) : t('geo.noneFound')
 
   return (
     <div className="relative">
       <label htmlFor={id} className="block text-sm font-medium">
-        Search for a locality
+        {t('geo.searchLabel')}
       </label>
       <input
         id={id}
@@ -73,7 +75,7 @@ export function PlaceSearch({ apiKey, onSelect }: { apiKey: string; onSelect: (p
         aria-autocomplete="list"
         aria-activedescendant={showList && active >= 0 ? `${id}-opt-${active}` : undefined}
         value={text}
-        placeholder="For example: Jayanagar"
+        placeholder={t('geo.placeholder')}
         onChange={(event) => {
           setText(event.target.value)
           setTerm(event.target.value)
@@ -88,7 +90,7 @@ export function PlaceSearch({ apiKey, onSelect }: { apiKey: string; onSelect: (p
       <ul
         id={listId}
         role="listbox"
-        aria-label="Matching places"
+        aria-label={t('geo.matching')}
         hidden={!showList}
         className="absolute z-[1000] mt-1 max-h-72 w-full overflow-auto rounded-md border bg-card shadow-md"
       >
@@ -107,7 +109,7 @@ export function PlaceSearch({ apiKey, onSelect }: { apiKey: string; onSelect: (p
         ))}
       </ul>
       <p role="status" className="mt-1 min-h-5 text-sm text-muted-foreground">
-        {status || (enabled ? '' : `Type at least ${MIN_CHARS} letters.`)}
+        {status || (enabled ? '' : t('geo.minChars', { n: MIN_CHARS }))}
       </p>
     </div>
   )

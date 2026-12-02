@@ -1,4 +1,5 @@
 import { lazy, Suspense, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Field } from '@/components/forms/Field'
 import { Button } from '@/components/ui/button'
 import { PlaceSearch } from '@/features/geo/PlaceSearch'
@@ -21,6 +22,7 @@ type Props = {
 
 /** Pin on a map, search, "use my location", or typed coordinates: all four set the same two values. */
 export function LocationPicker({ apiKey, lat, lng, errors, onChange, onPlace }: Props) {
+  const { t } = useTranslation()
   const [locating, setLocating] = useState(false)
   const [locateError, setLocateError] = useState('')
 
@@ -31,7 +33,7 @@ export function LocationPicker({ apiKey, lat, lng, errors, onChange, onPlace }: 
   function useMyLocation() {
     setLocateError('')
     if (!('geolocation' in navigator)) {
-      setLocateError('Your browser cannot share your location. Use the map or search instead.')
+      setLocateError(t('location.noGeolocation'))
       return
     }
     setLocating(true)
@@ -44,8 +46,8 @@ export function LocationPicker({ apiKey, lat, lng, errors, onChange, onPlace }: 
         setLocating(false)
         setLocateError(
           error.code === error.PERMISSION_DENIED
-            ? 'Location permission was denied. Use the map or search instead.'
-            : 'Could not find your location. Use the map or search instead.',
+            ? t('location.denied')
+            : t('location.failed'),
         )
       },
       { enableHighAccuracy: true, timeout: 15_000, maximumAge: 60_000 },
@@ -54,7 +56,7 @@ export function LocationPicker({ apiKey, lat, lng, errors, onChange, onPlace }: 
 
   return (
     <fieldset className="space-y-4">
-      <legend className="text-base font-semibold">Where is it?</legend>
+      <legend className="text-base font-semibold">{t('location.legend')}</legend>
       {apiKey ? (
         <>
           <PlaceSearch
@@ -64,21 +66,21 @@ export function LocationPicker({ apiKey, lat, lng, errors, onChange, onPlace }: 
               onPlace(place)
             }}
           />
-          <Suspense fallback={<p role="status" className="text-sm text-muted-foreground">Loading map…</p>}>
+          <Suspense fallback={<p role="status" className="text-sm text-muted-foreground">{t('location.loadingMap')}</p>}>
             <PinMap apiKey={apiKey} start={PILOT_CENTER} value={point} onPick={set} />
           </Suspense>
           <p className="text-sm text-muted-foreground">
-            Click the map to drop the pin, then drag it to adjust. Zoom in so the pin sits on the exact spot.
+            {t('location.instructions')}
           </p>
         </>
       ) : (
         <p className="rounded-md border bg-card p-3 text-sm">
-          The map is not configured, so enter the coordinates below or use your location.
+          {t('location.notConfigured')}
         </p>
       )}
       <div>
         <Button type="button" variant="outline" onClick={useMyLocation} disabled={locating}>
-          {locating ? 'Finding you…' : 'Use my current location'}
+          {locating ? t('location.finding') : t('location.useMine')}
         </Button>
         {locateError && (
           <p role="alert" className="mt-1 text-sm text-destructive">
@@ -88,24 +90,24 @@ export function LocationPicker({ apiKey, lat, lng, errors, onChange, onPlace }: 
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field
-          label="Latitude"
+          label={t('location.latitude')}
           name="lat"
           inputMode="decimal"
           autoComplete="off"
           value={lat}
           onChange={(event) => onChange(event.target.value, lng)}
           error={errors.lat}
-          hint="For example 12.9716"
+          hint={t('location.latHint')}
         />
         <Field
-          label="Longitude"
+          label={t('location.longitude')}
           name="lng"
           inputMode="decimal"
           autoComplete="off"
           value={lng}
           onChange={(event) => onChange(lat, event.target.value)}
           error={errors.lng}
-          hint="For example 77.5946"
+          hint={t('location.lngHint')}
         />
       </div>
     </fieldset>

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Navigate, Outlet, useLocation } from 'react-router'
 import { useAuth } from './context'
 
@@ -5,13 +6,14 @@ import { useAuth } from './context'
  * Navigation convenience only. Data is protected by Row Level Security in the database.
  */
 export function RequireAuth() {
+  const { t } = useTranslation()
   const { loading, session } = useAuth()
   const location = useLocation()
 
   if (loading) {
     return (
       <p className="p-8 text-center" role="status">
-        Loading…
+        {t('common.loading')}
       </p>
     )
   }

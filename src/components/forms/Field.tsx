@@ -1,8 +1,11 @@
 import type { ComponentProps } from 'react'
+import { useTranslation } from 'react-i18next'
 
 type Props = ComponentProps<'input'> & { label: string; name: string; error?: string; hint?: string }
 
+/** `error` is a translation key from the validation schemas. */
 export function Field({ label, error, hint, name, ...input }: Props) {
+  const { t } = useTranslation()
   const describedBy = [hint && `${name}-hint`, error && `${name}-error`].filter(Boolean).join(' ')
   return (
     <div>
@@ -24,7 +27,7 @@ export function Field({ label, error, hint, name, ...input }: Props) {
       )}
       {error && (
         <p id={`${name}-error`} className="mt-1 text-sm text-destructive">
-          {error}
+          {t(error)}
         </p>
       )}
     </div>

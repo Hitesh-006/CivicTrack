@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 type TurnstileApi = {
   render: (
@@ -47,6 +48,7 @@ type Props = { siteKey: string; onToken: (token: string | null) => void }
 
 /** Cloudflare's human check. Mount a fresh one (change its key) after every attempt: tokens work once. */
 export function Turnstile({ siteKey, onToken }: Props) {
+  const { t } = useTranslation()
   const box = useRef<HTMLDivElement>(null)
   const [failed, setFailed] = useState(false)
   const report = useRef(onToken)
@@ -83,7 +85,7 @@ export function Turnstile({ siteKey, onToken }: Props) {
       <div ref={box} />
       {failed && (
         <p role="alert" className="text-sm text-destructive">
-          The security check could not load. Check your connection, disable blockers for this site and reload the page.
+          {t('auth.captchaFail')}
         </p>
       )}
     </div>

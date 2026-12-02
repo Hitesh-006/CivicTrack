@@ -1,4 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { Field } from '@/components/forms/Field'
 import { useZodForm } from '@/components/forms/useZodForm'
@@ -6,11 +7,12 @@ import { Notice } from '@/components/Notice'
 import { PageShell } from '@/components/PageShell'
 import { Button } from '@/components/ui/button'
 import { requestPasswordReset } from '@/features/auth/api'
-import { authErrorMessage } from '@/features/auth/errors'
-import { useCaptcha } from '@/features/auth/useCaptcha'
+import { authErrorKey } from '@/features/auth/errors'
 import { emailSchema } from '@/features/auth/schemas'
+import { useCaptcha } from '@/features/auth/useCaptcha'
 
 export function ForgotPasswordPage() {
+  const { t } = useTranslation()
   const captcha = useCaptcha()
   const request = useMutation({ mutationFn: requestPasswordReset, onSettled: captcha.reset })
   const { errors, onSubmit } = useZodForm(emailSchema, ({ email }) =>
@@ -18,24 +20,22 @@ export function ForgotPasswordPage() {
   )
 
   return (
-    <PageShell title="Reset your password">
-      {request.isError && <Notice tone="error">{authErrorMessage(request.error)}</Notice>}
+    <PageShell title={t('auth.forgot.title')}>
+      {request.isError && <Notice tone="error">{t(authErrorKey(request.error))}</Notice>}
       {request.isSuccess ? (
-        <Notice tone="success">
-          If an account exists for that address, a reset link is on its way. Open it in this browser.
-        </Notice>
+        <Notice tone="success">{t('auth.forgot.sent')}</Notice>
       ) : (
         <form className="space-y-4" onSubmit={onSubmit} noValidate>
-          <Field label="Email" name="email" type="email" autoComplete="email" error={errors.email} />
+          <Field label={t('auth.email')} name="email" type="email" autoComplete="email" error={errors.email} />
           {captcha.element}
-          {captcha.missing && <p className="text-sm text-muted-foreground">Complete the security check to continue.</p>}
+          {captcha.missing && <p className="text-sm text-muted-foreground">{t('auth.captchaWait')}</p>}
           <Button type="submit" className="w-full" disabled={request.isPending || captcha.missing}>
-            {request.isPending ? 'Sending…' : 'Send reset link'}
+            {request.isPending ? t('auth.forgot.submitting') : t('auth.forgot.submit')}
           </Button>
         </form>
       )}
       <p className="text-sm">
-        <Link className="underline" to="/login">Back to log in</Link>
+        <Link className="underline" to="/login">{t('auth.forgot.back')}</Link>
       </p>
     </PageShell>
   )

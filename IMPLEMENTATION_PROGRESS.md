@@ -50,6 +50,14 @@
 - [x] Database tests with deliberate-break checks, unit tests, browser tests and accessibility scans
 - [x] Migration applied to the hosted project and a real report, photo and approval checked by you
 
+## Languages (added after Phase 5)
+
+- [x] i18next with lazy-loaded language files; English, Kannada, Hindi, Tamil, Telugu, Malayalam, Marathi, Bengali
+- [x] Language picker, saved choice, `<html lang>`, per-script fonts loaded on demand
+- [x] Completeness tests (same keys, placeholders and tags in every language; every key used in code exists)
+- [x] Browser tests for switching, persistence and no horizontal overflow in each language
+- [x] Native-speaker review of the seven non-English files (they are AI-written; the app says so on screen)
+
 ## Phases 6–12
 
 Not started.

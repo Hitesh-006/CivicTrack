@@ -1,4 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
+import { Trans, useTranslation } from 'react-i18next'
 import { Link, Navigate } from 'react-router'
 import { Field } from '@/components/forms/Field'
 import { useZodForm } from '@/components/forms/useZodForm'
@@ -7,11 +8,12 @@ import { PageShell } from '@/components/PageShell'
 import { Button } from '@/components/ui/button'
 import { signUp } from '@/features/auth/api'
 import { useAuth } from '@/features/auth/context'
-import { authErrorMessage } from '@/features/auth/errors'
-import { useCaptcha } from '@/features/auth/useCaptcha'
+import { authErrorKey } from '@/features/auth/errors'
 import { registerSchema } from '@/features/auth/schemas'
+import { useCaptcha } from '@/features/auth/useCaptcha'
 
 export function RegisterPage() {
+  const { t } = useTranslation()
   const { session } = useAuth()
   const captcha = useCaptcha()
   const register = useMutation({ mutationFn: signUp, onSettled: captcha.reset })
@@ -23,46 +25,40 @@ export function RegisterPage() {
 
   if (register.isSuccess && !register.data.signedIn) {
     return (
-      <PageShell title="Check your email">
+      <PageShell title={t('auth.register.checkEmailTitle')}>
         <Notice tone="success">
-          If this address can be registered, we sent a confirmation link to{' '}
-          <strong>{register.variables.email}</strong>. Open it in this browser.
+          <Trans i18nKey="auth.register.checkEmail" values={{ email: register.variables.email }} components={{ strong: <strong /> }} />
         </Notice>
         <p className="text-sm">
-          Already have an account? <Link className="underline" to="/login">Log in</Link>
+          {t('auth.register.haveAccount')} <Link className="underline" to="/login">{t('auth.login.title')}</Link>
         </p>
       </PageShell>
     )
   }
 
   return (
-    <PageShell title="Create your account">
-      {register.isError && <Notice tone="error">{authErrorMessage(register.error)}</Notice>}
+    <PageShell title={t('auth.register.title')}>
+      {register.isError && <Notice tone="error">{t(authErrorKey(register.error))}</Notice>}
       <form className="space-y-4" onSubmit={onSubmit} noValidate>
-        <Field label="Display name" name="displayName" autoComplete="nickname" error={errors.displayName} />
-        <Field label="Email" name="email" type="email" autoComplete="email" error={errors.email} />
+        <Field label={t('auth.displayName')} name="displayName" autoComplete="nickname" error={errors.displayName} />
+        <Field label={t('auth.email')} name="email" type="email" autoComplete="email" error={errors.email} />
+        <Field label={t('auth.homeLocality')} name="localityText" hint={t('auth.localityHint')} error={errors.localityText} />
+        <Field label={t('auth.password')} name="password" type="password" autoComplete="new-password" error={errors.password} />
         <Field
-          label="Home locality"
-          name="localityText"
-          hint="Neighbourhood and city only. Do not enter your street address."
-          error={errors.localityText}
-        />
-        <Field label="Password" name="password" type="password" autoComplete="new-password" error={errors.password} />
-        <Field
-          label="Confirm password"
+          label={t('auth.confirmPassword')}
           name="confirmPassword"
           type="password"
           autoComplete="new-password"
           error={errors.confirmPassword}
         />
         {captcha.element}
-        {captcha.missing && <p className="text-sm text-muted-foreground">Complete the security check to continue.</p>}
+        {captcha.missing && <p className="text-sm text-muted-foreground">{t('auth.captchaWait')}</p>}
         <Button type="submit" className="w-full" disabled={register.isPending || captcha.missing}>
-          {register.isPending ? 'Creating account…' : 'Register'}
+          {register.isPending ? t('auth.register.submitting') : t('auth.register.submit')}
         </Button>
       </form>
       <p className="text-sm">
-        Already have an account? <Link className="underline" to="/login">Log in</Link>
+        {t('auth.register.haveAccount')} <Link className="underline" to="/login">{t('auth.login.title')}</Link>
       </p>
     </PageShell>
   )

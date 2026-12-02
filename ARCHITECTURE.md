@@ -33,3 +33,8 @@ picker (`PinMap`) loads on the report page only. Turnstile loads only on pages w
 - A secret key in a `VITE_` variable stops the dev server and the build.
 - Linting uses Oxlint, the current Vite template default.
 - Health checks report `unknown` when a result cannot be established.
+
+
+## Internationalisation
+
+`src/i18n/` holds the setup. English is bundled; other languages are separate JSON chunks loaded when chosen (`import.meta.glob`). Validation and error messages are stored as translation keys and translated when displayed, so changing language updates messages already on screen. Fonts for each script are also loaded on demand. Database content (category and status codes) is never translated in the database; the client maps codes to labels.

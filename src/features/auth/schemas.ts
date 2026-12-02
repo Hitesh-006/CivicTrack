@@ -1,27 +1,28 @@
 import { z } from 'zod'
 
-const email = z.string().trim().pipe(z.email('Enter a valid email address'))
+const email = z.string().trim().pipe(z.email('validation.email'))
+/** Messages here are translation keys, translated where they are shown. */
 // 72 bytes is the most the password hash uses.
 const newPassword = z
   .string()
-  .min(8, 'Use at least 8 characters')
-  .refine((value) => new TextEncoder().encode(value).length <= 72, 'Password is too long')
+  .min(8, 'validation.passwordShort')
+  .refine((value) => new TextEncoder().encode(value).length <= 72, 'validation.passwordLong')
 
 export const displayName = z
   .string()
   .trim()
-  .min(2, 'Display name needs at least 2 characters')
-  .max(50, 'Display name can be at most 50 characters')
+  .min(2, 'validation.nameShort')
+  .max(50, 'validation.nameLong')
 
 export const localityText = z
   .string()
   .trim()
-  .min(2, 'Enter your home locality')
-  .max(100, 'Locality can be at most 100 characters')
+  .min(2, 'validation.localityShort')
+  .max(100, 'validation.localityLong')
 
 const matching = {
   check: (v: { password: string; confirmPassword: string }) => v.password === v.confirmPassword,
-  options: { message: 'Passwords do not match', path: ['confirmPassword'] },
+  options: { message: 'validation.passwordMismatch', path: ['confirmPassword'] },
 }
 
 export const registerSchema = z
@@ -36,7 +37,7 @@ export const registerSchema = z
 
 export const loginSchema = z.object({
   email,
-  password: z.string().min(1, 'Enter your password'),
+  password: z.string().min(1, 'validation.passwordRequired'),
 })
 
 export const emailSchema = z.object({ email })

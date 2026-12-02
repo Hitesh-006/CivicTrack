@@ -99,9 +99,10 @@ export async function searchPlaces(text: string, options: Options): Promise<Plac
   return results.map(toPlace).filter((place): place is Place => place !== null)
 }
 
-export const searchErrorMessage: Record<GeoSearchError['kind'], string> = {
-  key: 'The place search key was refused. Check VITE_GEOAPIFY_API_KEY and its allowed origins.',
-  quota: 'The daily place search limit has been reached. Try again tomorrow.',
-  network: 'Could not reach the place search. Check your connection.',
-  response: 'Place search returned an unexpected answer. Try again later.',
+/** Translation keys for each failure. */
+export const searchErrorKey: Record<GeoSearchError['kind'], string> = {
+  key: 'geo.keyRefused',
+  quota: 'geo.quota',
+  network: 'geo.network',
+  response: 'geo.response',
 }

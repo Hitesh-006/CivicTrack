@@ -1,18 +1,22 @@
 import { LogOut, Menu, X } from 'lucide-react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { NavLink, Outlet } from 'react-router'
 import { Logo } from '@/components/Logo'
 import { LogoutError } from '@/components/LogoutError'
 import { SkipLink } from '@/components/SkipLink'
 import { Button } from '@/components/ui/button'
 import { useLogout } from '@/features/auth/useLogout'
+import { LanguageSwitcher } from '@/i18n/LanguageSwitcher'
+import { TranslationNotice } from '@/i18n/TranslationNotice'
 import { cn } from '@/lib/utils'
 import { mainNav, secondaryNav, type NavItem } from './nav'
 
 function NavList({ items, onNavigate }: { items: NavItem[]; onNavigate: () => void }) {
+  const { t } = useTranslation()
   return (
     <ul className="space-y-1">
-      {items.map(({ to, label, icon: Icon }) => (
+      {items.map(({ to, labelKey, icon: Icon }) => (
         <li key={to}>
           <NavLink
             to={to}
@@ -25,7 +29,7 @@ function NavList({ items, onNavigate }: { items: NavItem[]; onNavigate: () => vo
             }
           >
             <Icon aria-hidden className="size-4" />
-            {label}
+            {t(labelKey)}
           </NavLink>
         </li>
       ))}
@@ -35,6 +39,7 @@ function NavList({ items, onNavigate }: { items: NavItem[]; onNavigate: () => vo
 
 /** Signed-in layout. Route access is enforced by RequireAuth and, for data, by the database. */
 export function AppShell() {
+  const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   const logout = useLogout()
   const close = () => setOpen(false)
@@ -54,10 +59,10 @@ export function AppShell() {
             onClick={() => setOpen((value) => !value)}
           >
             {open ? <X aria-hidden className="size-4" /> : <Menu aria-hidden className="size-4" />}
-            {open ? 'Close menu' : 'Menu'}
+            {open ? t('common.closeMenu') : t('common.menu')}
           </Button>
         </div>
-        <nav id="app-nav" aria-label="Main" className={cn('px-3 pb-4', open ? 'block' : 'hidden', 'md:block')}>
+        <nav id="app-nav" aria-label={t('common.mainNav')} className={cn('px-3 pb-4', open ? 'block' : 'hidden', 'md:block')}>
           <NavList items={mainNav} onNavigate={close} />
           <hr className="my-3" />
           <NavList items={secondaryNav} onNavigate={close} />
@@ -68,11 +73,13 @@ export function AppShell() {
             disabled={logout.isPending}
           >
             <LogOut aria-hidden className="size-4" />
-            Log out
+            {t('common.logOut')}
           </Button>
+          <LanguageSwitcher className="mt-3" />
         </nav>
       </aside>
       <div>
+        <TranslationNotice />
         {logout.isError && <LogoutError />}
         <Outlet />
       </div>

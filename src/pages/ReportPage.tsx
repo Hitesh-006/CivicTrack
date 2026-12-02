@@ -1,11 +1,12 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { Notice } from '@/components/Notice'
 import { Button, buttonVariants } from '@/components/ui/button'
 import type { Place } from '@/features/geo/geoapify'
-import { categories, categoryLabels } from '@/features/issues/categories'
-import { submitReport, reportErrorMessage, ReportError } from '@/features/reports/api'
+import { categories } from '@/features/issues/categories'
+import { submitReport, ReportError } from '@/features/reports/api'
 import { LocationPicker } from '@/features/reports/LocationPicker'
 import { PhotoPicker, type Photo } from '@/features/reports/PhotoPicker'
 import { reportSchema } from '@/features/reports/schemas'
@@ -15,6 +16,7 @@ const fieldClass =
   'mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive'
 
 export function ReportPage() {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const geoKey = env.ok ? env.geoapifyKey : null
   const form = useRef<HTMLFormElement>(null)
@@ -57,18 +59,18 @@ export function ReportPage() {
 
   return (
     <main id="main" className="mx-auto w-full max-w-2xl px-4 py-8 sm:px-6">
-      <h1 className="text-3xl font-bold tracking-tight">Report an issue</h1>
+      <h1 className="text-3xl font-bold tracking-tight">{t('report.title')}</h1>
       <p className="mt-2 text-muted-foreground">
-        Every report is checked by a moderator before it appears on the public map. Until then only you can see it.
+        {t('report.intro')}
       </p>
 
       {sentTitle !== null && (
         <div className="mt-4 space-y-3">
           <Notice tone="success">
-            Report sent: “{sentTitle}”. It is waiting for moderator review and is visible only to you for now.
+            {t('report.sent', { title: sentTitle })}
           </Notice>
           <Link className={buttonVariants({ variant: 'outline' })} to="/my-reports">
-            View my reports
+            {t('report.viewMine')}
           </Link>
         </div>
       )}
@@ -76,7 +78,7 @@ export function ReportPage() {
       <form ref={form} className="mt-6 space-y-6" onSubmit={onSubmit} noValidate>
         <div>
           <label htmlFor="category" className="block text-sm font-medium">
-            What kind of problem is it?
+            {t('report.categoryLabel')}
           </label>
           <select
             id="category"
@@ -87,24 +89,24 @@ export function ReportPage() {
             className={fieldClass}
           >
             <option value="" disabled>
-              Choose a category
+              {t('report.categoryPlaceholder')}
             </option>
             {categories.map((c) => (
               <option key={c} value={c}>
-                {categoryLabels[c]}
+                {t(`category.${c}`)}
               </option>
             ))}
           </select>
           {errors.category && (
             <p id="category-error" className="mt-1 text-sm text-destructive">
-              {errors.category}
+              {t(errors.category)}
             </p>
           )}
         </div>
 
         <div>
           <label htmlFor="title" className="block text-sm font-medium">
-            Short title
+            {t('report.titleLabel')}
           </label>
           <input
             id="title"
@@ -117,14 +119,14 @@ export function ReportPage() {
           />
           {errors.title && (
             <p id="title-error" className="mt-1 text-sm text-destructive">
-              {errors.title}
+              {t(errors.title)}
             </p>
           )}
         </div>
 
         <div>
           <label htmlFor="description" className="block text-sm font-medium">
-            Details (optional)
+            {t('report.detailsLabel')}
           </label>
           <textarea
             id="description"
@@ -136,24 +138,24 @@ export function ReportPage() {
           />
           {errors.description && (
             <p id="description-error" className="mt-1 text-sm text-destructive">
-              {errors.description}
+              {t(errors.description)}
             </p>
           )}
         </div>
 
         <div>
           <label htmlFor="severity" className="block text-sm font-medium">
-            How serious is it? (optional)
+            {t('report.severityLabel')}
           </label>
           <select id="severity" name="severity" defaultValue="" className={fieldClass}>
-            <option value="">Not sure</option>
-            <option value="1">1 of 5: minor annoyance</option>
-            <option value="2">2 of 5: inconvenient</option>
-            <option value="3">3 of 5: needs repair soon</option>
-            <option value="4">4 of 5: a risk to people</option>
-            <option value="5">5 of 5: dangerous right now</option>
+            <option value="">{t('report.notSure')}</option>
+            <option value="1">{t('severity.minor')}</option>
+            <option value="2">{t('severity.inconvenient')}</option>
+            <option value="3">{t('severity.soon')}</option>
+            <option value="4">{t('severity.risk')}</option>
+            <option value="5">{t('severity.dangerous')}</option>
           </select>
-          <p className="mt-1 text-sm text-muted-foreground">A moderator may adjust this.</p>
+          <p className="mt-1 text-sm text-muted-foreground">{t('report.severityHint')}</p>
         </div>
 
         <LocationPicker
@@ -170,7 +172,7 @@ export function ReportPage() {
 
         <div>
           <label htmlFor="placeLabel" className="block text-sm font-medium">
-            Landmark or address note (optional)
+            {t('report.landmarkLabel')}
           </label>
           <input
             id="placeLabel"
@@ -184,23 +186,23 @@ export function ReportPage() {
             className={fieldClass}
           />
           <p id="placeLabel-hint" className="mt-1 text-sm text-muted-foreground">
-            For example “opposite the bus stop”. Visible to moderators.
+            {t('report.landmarkHint')}
           </p>
           {errors.placeLabel && (
             <p id="placeLabel-error" className="mt-1 text-sm text-destructive">
-              {errors.placeLabel}
+              {t(errors.placeLabel)}
             </p>
           )}
         </div>
 
         <PhotoPicker photos={photos} onChange={setPhotos} />
 
-        {failure && <Notice tone="error">{reportErrorMessage[failure]}</Notice>}
+        {failure && <Notice tone="error">{t(`report.errors.${failure}`)}</Notice>}
         {Object.keys(errors).length > 0 && (
-          <Notice tone="error">Fix the highlighted fields and send again.</Notice>
+          <Notice tone="error">{t('report.fixFields')}</Notice>
         )}
         <Button type="submit" disabled={send.isPending}>
-          {send.isPending ? 'Sending…' : 'Send report'}
+          {send.isPending ? t('report.sending') : t('report.send')}
         </Button>
       </form>
     </main>

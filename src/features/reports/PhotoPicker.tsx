@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
-import { ImageError, imageErrorMessage, preparePhoto, type PreparedPhoto } from './images'
+import { ImageError, preparePhoto, type PreparedPhoto } from './images'
 import { MAX_PHOTOS } from './schemas'
 
 export type Photo = PreparedPhoto & { id: string; previewUrl: string }
@@ -9,6 +10,7 @@ type Props = { photos: Photo[]; onChange: (photos: Photo[]) => void }
 
 /** Photos are shrunk in the browser before upload; only the shrunk copy leaves the device. */
 export function PhotoPicker({ photos, onChange }: Props) {
+  const { t } = useTranslation()
   const inputId = useId()
   const input = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
@@ -29,14 +31,14 @@ export function PhotoPicker({ photos, onChange }: Props) {
     const problems: string[] = []
     for (const file of Array.from(files)) {
       if (next.length >= MAX_PHOTOS) {
-        problems.push(`Only ${MAX_PHOTOS} photos are allowed.`)
+        problems.push(t('photos.maxReached', { max: MAX_PHOTOS }))
         break
       }
       try {
         const prepared = await preparePhoto(file)
         next.push({ ...prepared, id: crypto.randomUUID(), previewUrl: URL.createObjectURL(prepared.blob) })
       } catch (error) {
-        problems.push(`${file.name}: ${error instanceof ImageError ? imageErrorMessage[error.kind] : 'Could not use this photo.'}`)
+        problems.push(`${file.name}: ${error instanceof ImageError ? t(`photos.errors.${error.kind}`) : t('photos.unusable')}`)
       }
     }
     onChange(next)
@@ -54,7 +56,7 @@ export function PhotoPicker({ photos, onChange }: Props) {
   return (
     <div>
       <label htmlFor={inputId} className="block text-sm font-medium">
-        Photos (optional, up to {MAX_PHOTOS})
+        {t('photos.label', { max: MAX_PHOTOS })}
       </label>
       <input
         ref={input}
@@ -67,9 +69,9 @@ export function PhotoPicker({ photos, onChange }: Props) {
         className="mt-1 block w-full text-sm file:mr-3 file:rounded-md file:border file:border-input file:bg-background file:px-3 file:py-2 file:text-sm"
       />
       <p className="mt-1 text-sm text-muted-foreground">
-        Photos are resized on your device. Location data inside a photo is removed, so only the pin you place is shared.
+        {t('photos.hint')}
       </p>
-      {busy && <p role="status" className="mt-1 text-sm">Preparing photos…</p>}
+      {busy && <p role="status" className="mt-1 text-sm">{t('photos.preparing')}</p>}
       {message && (
         <p role="alert" className="mt-1 text-sm text-destructive">
           {message}
@@ -81,11 +83,11 @@ export function PhotoPicker({ photos, onChange }: Props) {
             <li key={photo.id} className="space-y-2">
               <img
                 src={photo.previewUrl}
-                alt={`Selected photo ${index + 1}`}
+                alt={t('photos.selected', { n: index + 1 })}
                 className="aspect-square w-full rounded-md border object-cover"
               />
               <Button type="button" variant="outline" size="sm" onClick={() => remove(photo.id)}>
-                Remove photo {index + 1}
+                {t('photos.remove', { n: index + 1 })}
               </Button>
             </li>
           ))}

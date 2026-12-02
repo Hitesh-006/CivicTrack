@@ -14,14 +14,6 @@ export class ReportError extends Error {
   }
 }
 
-export const reportErrorMessage: Record<ReportFailure, string> = {
-  rate_limit: 'You have reached today’s limit of 5 reports. Try again tomorrow.',
-  too_many_pending: 'You have 10 reports waiting for review. Wait for a moderator to review some before sending more.',
-  invalid: 'The server rejected some details. Check the form and try again.',
-  photo: 'A photo could not be uploaded. Remove it or try again.',
-  unknown: 'Could not send your report. Check your connection and try again.',
-}
-
 function classify(error: unknown): ReportFailure {
   const text = typeof error === 'object' && error !== null && 'message' in error ? String(error.message) : ''
   if (text.includes('rate_limit')) return 'rate_limit'

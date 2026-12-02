@@ -115,3 +115,16 @@ Without it the app works as before. To switch it on:
    paste the **secret key** there. The secret never goes in this repository or in `.env` files.
 
 Turn on both together: if only Supabase enforces it, sign-in forms cannot succeed.
+
+
+## Languages
+
+CivicTrack is available in English, Kannada, Hindi, Tamil, Telugu, Malayalam, Marathi and Bengali. The language picker is in the header (public pages) and the sidebar (signed-in pages). The choice is remembered in the browser; otherwise the browser's language is used, then English.
+
+**Translation status.** English is the source. The other seven were written by an AI model and have **not** been checked by native speakers, so the app shows a notice on those languages. Before a public launch, have a native speaker go through each file in `src/i18n/locales/` and then set `reviewed: true` for that language in `src/i18n/languages.ts` (this removes the notice).
+
+**Adding or fixing wording.** All screen text lives in `src/i18n/locales/<code>.json`. Edit `en.json` first, then the other files. `npm test` fails if any language is missing a key, has an empty string, or changes a `{{placeholder}}` or `<tag>`, and if code uses a key that English does not define.
+
+**Adding a language.** Add `<code>.json` (same keys as `en.json`), add an entry to `languages` in `src/i18n/languages.ts` (with a Noto Sans font from `@fontsource-variable/...` for non-Latin scripts) and add the code to `LanguageCode`. The tests then check it automatically.
+
+Numbers and dates use Latin digits in every language so coordinates and counts stay unambiguous.

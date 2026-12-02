@@ -1,6 +1,7 @@
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-leaflet'
 
 export type LatLng = { lat: number; lng: number }
@@ -32,8 +33,9 @@ type Props = { apiKey: string; start: LatLng; value: LatLng | null; onPick: (poi
 
 /** Click the map or drag the pin. Keyboard users enter coordinates in the fields next to it. */
 export function PinMap({ apiKey, start, value, onPick }: Props) {
+  const { t } = useTranslation()
   return (
-    <div role="region" aria-label="Map for choosing the issue location">
+    <div role="region" aria-label={t('location.mapRegion')}>
       <MapContainer
         center={[(value ?? start).lat, (value ?? start).lng]}
         zoom={value ? 16 : 12}
