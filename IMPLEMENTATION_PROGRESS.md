@@ -18,7 +18,7 @@
 - [x] Migration applied to the hosted project
 - [x] Email flows checked against the hosted project
 
-## Phase 3 — Main UI (awaiting your review)
+## Phase 3 — Main UI 
 
 - [x] Design system: deep-green theme, Public Sans font (self-hosted)
 - [x] Landing page (no invented statistics; the road history is labelled as an example)
@@ -27,7 +27,7 @@
 - [x] Placeholder pages for unbuilt sections, each naming its phase
 - [x] Route-level code splitting and vendor chunks (no bundle-size warning)
 - [x] Browser tests at 320, 375, 768 and 1280 px; automated accessibility scan (axe)
-- [ ] Your visual review on a real phone
+- [x] Your visual review on a real phone
 
 ## Phases 4–12
 
