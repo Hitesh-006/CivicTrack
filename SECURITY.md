@@ -1,18 +1,23 @@
 # Security
 
-## In place (Phase 1)
+## In place
 
-- `.env` files are ignored by Git; only `.env.example` is tracked.
-- Secret/service-role keys are rejected at build time and at runtime.
-- CI has read-only repository permission and uses no secrets.
+- Secrets: `.env` files are ignored; secret/service-role keys are rejected.
+- Row Level Security on every application table, with explicit minimal grants (tested).
+- Roles are stored apart from profiles; users cannot write them (tested).
+- Role changes are audited; API roles and the server key cannot edit the log.
+- Sign-up metadata is bounded and never used for authorisation.
+- Email confirmation and password reset use the PKCE flow.
+- Post-login redirects are limited to in-app paths.
+
+## Limits
+
+- Route guards and the reset-page check are interface behaviour. The database and Supabase Auth
+  are the enforcement points; a signed-in session can call the password API directly.
+- Permission tests use a local stand-in for Supabase, not the hosted project.
+- Project owners can bypass these rules from the dashboard.
 
 ## Not yet in place
 
-Authentication, Row Level Security, role handling, rate limits, CAPTCHA and upload rules.
-Do not collect real user data until Phase 2 onward is implemented and tested.
-
-## Rules
-
-- Anything prefixed `VITE_` is public.
-- Authorisation is enforced in the database or Edge Functions, never only in the UI.
-- If a secret key is ever committed, revoke it in Supabase; deleting the commit is not enough.
+CAPTCHA (Turnstile), application rate limits, abuse reporting, upload rules and account deletion.
+Do not open public registration yet.

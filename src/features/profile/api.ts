@@ -1,0 +1,33 @@
+import { requireSupabase } from '@/lib/supabase'
+
+export async function getProfile(userId: string) {
+  const { data, error } = await requireSupabase()
+    .from('profiles')
+    .select('display_name, home_locality_text')
+    .eq('id', userId)
+    .single()
+  if (error) throw error
+  return data
+}
+
+export async function updateProfile(
+  userId: string,
+  input: { displayName: string; localityText: string },
+) {
+  const { error } = await requireSupabase()
+    .from('profiles')
+    .update({ display_name: input.displayName, home_locality_text: input.localityText })
+    .eq('id', userId)
+    .select('id')
+    .single()
+  if (error) throw error
+}
+
+export async function getRoles(userId: string) {
+  const { data, error } = await requireSupabase()
+    .from('user_roles')
+    .select('role')
+    .eq('user_id', userId)
+  if (error) throw error
+  return data.map((row) => row.role)
+}

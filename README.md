@@ -2,7 +2,7 @@
 
 From reporting civic problems to understanding neighbourhood health.
 
-**Status:** Phase 1 (foundation). No user-facing features yet. See IMPLEMENTATION_PROGRESS.md.
+**Status:** Phase 2 (accounts and database). See IMPLEMENTATION_PROGRESS.md.
 
 ## Run locally
 
@@ -35,6 +35,42 @@ The app runs without Supabase values and shows what is missing.
 
 Review the diff (it edits `src/index.css`), then run `npm run check`.
 
-## Migrations and deployment
+## Database migrations
 
-No migrations yet (Phase 2). Deployment is Phase 12.
+    npx supabase init                 # once; creates supabase/config.toml (commit it)
+    npx supabase login
+    npx supabase link --project-ref <your-project-ref>
+    npx supabase db push --dry-run    # shows what will be applied
+    npx supabase db push
+
+Do not edit a migration after it has been pushed; add a new one.
+If PostGIS was already enabled outside the `extensions` schema, the first migration fails:
+disable it under Database > Extensions (only if nothing uses it) and push again.
+
+## Authentication settings (Supabase dashboard)
+
+- Authentication > URL Configuration: Site URL `http://localhost:5173`; add redirect URLs
+  `http://localhost:5173/auth/callback` and `http://localhost:5173/reset-password`.
+- Email provider: keep "Confirm email" on, set minimum password length to 8,
+  and turn on "Secure password change" if offered.
+- The built-in email service only reaches your Supabase team members, about 2 emails per hour.
+
+## Granting a role
+
+Run in the SQL Editor (never from the app). The change is written to `audit_logs`.
+
+    insert into public.user_roles (user_id, role)
+    select id, 'admin' from auth.users where email = 'you@example.com';
+
+## Tests
+
+    npm run check                       # lint, unit and permission tests, build
+    npx playwright install chromium     # once
+    npm run test:e2e                    # browser tests against a mocked Supabase
+
+Check by hand after setup: register, confirm by email, log in, reload, edit profile,
+log out, resend confirmation, reset password. Open email links in the same browser.
+
+## Deployment
+
+Planned for Phase 12.

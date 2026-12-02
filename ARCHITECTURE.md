@@ -10,7 +10,9 @@ No separate backend server unless a custom ML model later requires one.
 - `src/features` — feature modules (auth, issues, map, ...); database calls live here, not in UI
 - `src/components` — shared UI
 - `src/lib` — environment, Supabase client, shared logic
-- `supabase/migrations` — added in Phase 2
+- `supabase/migrations` — database schema history
+- `supabase/tests` — permission tests on an in-process Postgres (PGlite) with PostGIS
+- `e2e` — Playwright browser tests
 
 ## Decisions
 
