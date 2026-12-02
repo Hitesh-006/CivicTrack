@@ -7,7 +7,7 @@ export const categories: IssueCategory[] = [
 ]
 
 /** Amber to deep red, each step dark enough for a white symbol. Colour supports the text label, never replaces it. */
-export const severityColors = ['#a16207', '#c2410c', '#dc2626', '#b91c1c', '#7f1d1d'] as const
+export const severityColors = ['#a16207', '#d97706', '#ea580c', '#dc2626', '#7f1d1d'] as const
 export function severityColor(severity: number | null): string {
   if (severity === null) return '#6b7280'
   return severityColors[Math.min(5, Math.max(1, Math.round(severity))) - 1] ?? '#6b7280'

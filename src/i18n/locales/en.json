@@ -39,10 +39,22 @@
   },
   "planned": {
     "notAvailable": "This section is not available yet. It is planned for phase {{phase}} of the build.",
-    "neighbourhood": { "title": "My neighbourhood", "summary": "Issues, history and the Civic Health Index for your locality." },
-    "surveys": { "title": "Surveys", "summary": "Short periodic surveys about your neighbourhood." },
-    "feedback": { "title": "Feedback", "summary": "Report bugs, suggest features and flag wrong map information." },
-    "status": { "title": "System status", "summary": "Live checks for the website, sign-in, database and map services." }
+    "neighbourhood": {
+      "title": "My neighbourhood",
+      "summary": "Issues, history and the Civic Health Index for your locality."
+    },
+    "surveys": {
+      "title": "Surveys",
+      "summary": "Short periodic surveys about your neighbourhood."
+    },
+    "feedback": {
+      "title": "Feedback",
+      "summary": "Report bugs, suggest features and flag wrong map information."
+    },
+    "status": {
+      "title": "System status",
+      "summary": "Live checks for the website, sign-in, database and map services."
+    }
   },
   "category": {
     "pothole": "Pothole",
@@ -208,10 +220,22 @@
     "hoodNote": "Nothing is shown here until real data exists. These sections fill in as each feature is built.",
     "phase": "Phase {{n}}.",
     "sec": {
-      "resolved": { "title": "Resolved issues", "note": "Appear once repair verification exists." },
-      "recurring": { "title": "Recurring issues", "note": "Appear once infrastructure memory exists." },
-      "chi": { "title": "Civic Health Index", "note": "Needs verified issues and resident surveys." },
-      "surveys": { "title": "Surveys", "note": "Monthly neighbourhood surveys are planned." }
+      "resolved": {
+        "title": "Resolved issues",
+        "note": "Appear once repair verification exists."
+      },
+      "recurring": {
+        "title": "Recurring issues",
+        "note": "Appear once infrastructure memory exists."
+      },
+      "chi": {
+        "title": "Civic Health Index",
+        "note": "Needs verified issues and resident surveys."
+      },
+      "surveys": {
+        "title": "Surveys",
+        "note": "Monthly neighbourhood surveys are planned."
+      }
     }
   },
   "explore": {
@@ -336,11 +360,31 @@
   "timeline": {
     "caption": "Example: the history of one road segment",
     "note": "Illustration of how CivicTrack will record a repeat problem. Not real reports.",
-    "e1": { "date": "12 Jan", "title": "Pothole reported", "detail": "Photo and map pin sent in. Moderators approve it." },
-    "e2": { "date": "20 Feb", "title": "Repair recorded", "detail": "After-repair photo added. Residents are asked to check it." },
-    "e3": { "date": "27 Feb", "title": "Residents confirm", "detail": "Enough confirmations: the issue is marked resolved." },
-    "e4": { "date": "18 Mar", "title": "Damage appears again", "detail": "Same stretch of road, same kind of damage." },
-    "e5": { "date": "2 Apr", "title": "Another resident reports it", "detail": "Logged as a recurrence of the first issue, not as a new one." }
+    "e1": {
+      "date": "12 Jan",
+      "title": "Pothole reported",
+      "detail": "Photo and map pin sent in. Moderators approve it."
+    },
+    "e2": {
+      "date": "20 Feb",
+      "title": "Repair recorded",
+      "detail": "After-repair photo added. Residents are asked to check it."
+    },
+    "e3": {
+      "date": "27 Feb",
+      "title": "Residents confirm",
+      "detail": "Enough confirmations: the issue is marked resolved."
+    },
+    "e4": {
+      "date": "18 Mar",
+      "title": "Damage appears again",
+      "detail": "Same stretch of road, same kind of damage."
+    },
+    "e5": {
+      "date": "2 Apr",
+      "title": "Another resident reports it",
+      "detail": "Logged as a recurrence of the first issue, not as a new one."
+    }
   },
   "landing": {
     "heroTitle": "A repair isn’t finished until residents say it is.",
@@ -348,15 +392,39 @@
     "openDashboard": "Open your dashboard",
     "exploreHoods": "Explore neighbourhoods",
     "moreTitle": "More than a complaint box",
-    "d1": { "title": "Infrastructure memory", "text": "Each road stretch keeps its history: reports, repairs, evidence and when the damage came back. A returning problem is shown as a recurrence, not as a fresh complaint." },
-    "d2": { "title": "Verified resolution", "text": "A repair is not marked resolved on someone’s say-so. After-repair evidence is added, and residents confirm or dispute it. A disputed repair goes back for investigation." },
-    "d3": { "title": "Civic Health Index", "text": "Each locality gets a transparent score from 0 to 100 built from verified issues, resolution and resident surveys, with its data freshness and confidence shown." },
+    "d1": {
+      "title": "Infrastructure memory",
+      "text": "Each road stretch keeps its history: reports, repairs, evidence and when the damage came back. A returning problem is shown as a recurrence, not as a fresh complaint."
+    },
+    "d2": {
+      "title": "Verified resolution",
+      "text": "A repair is not marked resolved on someone’s say-so. After-repair evidence is added, and residents confirm or dispute it. A disputed repair goes back for investigation."
+    },
+    "d3": {
+      "title": "Civic Health Index",
+      "text": "Each locality gets a transparent score from 0 to 100 built from verified issues, resolution and resident surveys, with its data freshness and confidence shown."
+    },
     "howTitle": "How it works",
-    "s1": { "title": "Report", "text": "Add a photo, a category and a pin on the map. We ask for a neighbourhood, not your home address." },
-    "s2": { "title": "Review", "text": "Moderators check the report. Approval means it met CivicTrack’s standards, not that a municipality has acknowledged it. Urgent hazards are reviewed first." },
-    "s3": { "title": "Repair evidence", "text": "When a repair is claimed, after-repair evidence is attached to the issue." },
-    "s4": { "title": "Resident check", "text": "Neighbours confirm the repair or dispute it. Disputes reopen the issue." },
-    "s5": { "title": "History kept", "text": "The full timeline stays on record. If the same problem returns, it is linked to the original." },
+    "s1": {
+      "title": "Report",
+      "text": "Add a photo, a category and a pin on the map. We ask for a neighbourhood, not your home address."
+    },
+    "s2": {
+      "title": "Review",
+      "text": "Moderators check the report. Approval means it met CivicTrack’s standards, not that a municipality has acknowledged it. Urgent hazards are reviewed first."
+    },
+    "s3": {
+      "title": "Repair evidence",
+      "text": "When a repair is claimed, after-repair evidence is attached to the issue."
+    },
+    "s4": {
+      "title": "Resident check",
+      "text": "Neighbours confirm the repair or dispute it. Disputes reopen the issue."
+    },
+    "s5": {
+      "title": "History kept",
+      "text": "The full timeline stays on record. If the same problem returns, it is linked to the original."
+    },
     "chiTitle": "A neighbourhood score you can inspect",
     "chiText": "The Civic Health Index combines six parts into one number from 0 to 100. Reporting more problems does not lower a score by itself, and a locality with too little data shows “insufficient data” instead of a guess.",
     "chiNote": "These weights are our starting proposal, not a proven measure. They are configurable and will be documented in full.",
@@ -373,6 +441,7 @@
     "n3": "Share an issue with the responsible authority through its public contact or complaint links.",
     "n4": "No Aadhaar or government ID is needed. Phone numbers, emails and home addresses are never shown publicly.",
     "standsTitle": "Where CivicTrack stands",
-    "standsText": "Accounts, profiles and issue reporting work today. Moderation, verification and scoring are being built in stages."
+    "standsText": "Accounts, profiles and issue reporting work today. Moderation, verification and scoring are being built in stages.",
+    "example": "Example"
   }
 }

@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
+import { Eye, History, Gauge, type LucideIcon } from 'lucide-react'
+import { ExampleCards } from '@/components/ExampleCards'
 import { RoadTimeline } from '@/components/RoadTimeline'
 import { buttonVariants } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/context'
@@ -9,6 +11,7 @@ const wrap = 'mx-auto w-full max-w-6xl px-4 sm:px-6'
 const h2 = 'text-2xl font-bold tracking-tight sm:text-3xl'
 
 const differences = ['d1', 'd2', 'd3'] as const
+const differenceIcons: Record<(typeof differences)[number], LucideIcon> = { d1: History, d2: Eye, d3: Gauge }
 const steps = ['s1', 's2', 's3', 's4', 's5'] as const
 const weights = [
   ['w1', 25],
@@ -25,7 +28,12 @@ export function LandingPage() {
 
   return (
     <main id="main">
-      <section className={cn(wrap, 'grid items-start gap-12 py-12 lg:grid-cols-[1.15fr_0.85fr] lg:gap-16 lg:py-20')}>
+      <section className="relative isolate overflow-hidden">
+        <div
+          aria-hidden
+          className="absolute inset-0 -z-10 bg-[radial-gradient(60rem_30rem_at_85%_-10%,oklch(0.9_0.08_155/0.55),transparent),radial-gradient(40rem_24rem_at_0%_100%,oklch(0.93_0.09_90/0.5),transparent)]"
+        />
+      <div className={cn(wrap, 'grid items-center gap-12 py-12 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16 lg:py-20')}>
         <div>
           <h1 className="max-w-[18ch] text-4xl leading-[1.05] font-bold tracking-tight text-balance sm:text-5xl lg:text-6xl">
             {t('landing.heroTitle')}
@@ -48,28 +56,36 @@ export function LandingPage() {
             </Link>
           </div>
         </div>
-        <RoadTimeline />
+        <ExampleCards />
+      </div>
       </section>
 
       <section className="border-y bg-card">
-        <div className={cn(wrap, 'grid gap-10 py-14 lg:grid-cols-[1fr_1.6fr]')}>
-          <h2 className={cn(h2, 'max-w-[16ch]')}>{t('landing.moreTitle')}</h2>
-          <dl className="divide-y">
-            {differences.map((id) => (
-              <div key={id} className="py-5 first:pt-0 last:pb-0">
-                <dt className="text-lg font-semibold">{t(`landing.${id}.title`)}</dt>
-                <dd className="mt-1 max-w-[62ch] text-muted-foreground">{t(`landing.${id}.text`)}</dd>
-              </div>
-            ))}
-          </dl>
+        <div className={cn(wrap, 'py-14')}>
+          <h2 className={cn(h2, 'sr-only')}>{t('landing.moreTitle')}</h2>
+          <div className="grid gap-5 md:grid-cols-3">
+            {differences.map((id) => {
+              const Icon = differenceIcons[id]
+              return (
+                <article key={id} className="rounded-2xl border bg-background p-6 shadow-sm">
+                  <span className="flex size-11 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+                    <Icon aria-hidden size={22} />
+                  </span>
+                  <h3 className="mt-4 text-lg font-semibold">{t(`landing.${id}.title`)}</h3>
+                  <p className="mt-2 text-muted-foreground">{t(`landing.${id}.text`)}</p>
+                </article>
+              )
+            })}
+          </div>
         </div>
       </section>
 
-      <section className={cn(wrap, 'py-14')} aria-labelledby="how-heading">
+      <section className={cn(wrap, 'grid items-start gap-12 py-14 lg:grid-cols-[1.1fr_0.9fr]')} aria-labelledby="how-heading">
+        <div>
         <h2 id="how-heading" className={h2}>
           {t('landing.howTitle')}
         </h2>
-        <ol className="mt-8 grid gap-x-10 gap-y-6 md:grid-cols-2">
+        <ol className="mt-8 space-y-6">
           {steps.map((id, index) => (
             <li key={id} className="flex gap-4">
               <span
@@ -85,6 +101,8 @@ export function LandingPage() {
             </li>
           ))}
         </ol>
+        </div>
+        <RoadTimeline />
       </section>
 
       <section className="border-y bg-card" aria-labelledby="chi-heading">
