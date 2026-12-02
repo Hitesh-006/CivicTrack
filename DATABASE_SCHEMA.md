@@ -9,7 +9,9 @@ Source of truth: `supabase/migrations`.
 | `user_roles` | `moderator` / `admin` | none | read own | SQL editor or server key |
 | `audit_logs` | Role changes | none | admins read | database triggers only |
 
-| `issues` | Civic problems with a PostGIS point; status per the approval workflow | approved statuses only, without `reporter_id` | same | server only until Phase 5 |
+| `issues` | Civic problems with a PostGIS point; status per the approval workflow | approved statuses only, without `reporter_id` or `place_label` | same; own reports through `my_issues()` | `submit_issue()` only |
+| `issue_images` | Storage paths of photos attached to a report | photos of public issues | same | `submit_issue()` only |
+| `storage.objects` (`issue-images` bucket) | Report photos, 2 MB, JPEG/PNG/WebP, private | photos of public issues | own uploads (`<uuid>/<uuid>.<ext>`, owner by token) plus photos of public issues | insert as yourself (30 per 24 h); delete own unattached photos; no update |
 
 Public map queries are the functions `issues_in_bounds` and `issues_nearby`. They run with the
 caller's rights, so Row Level Security still hides pending and rejected issues. Bounds wider than
@@ -22,4 +24,8 @@ caller's rights, so Row Level Security still hides pending and rejected issues. 
   verified localities exist.
 - Email addresses stay in `auth.users`.
 - The `private` schema holds trigger functions and `has_role`, and is not exposed by the API.
+- `issues.place_label` is an optional landmark note (2–200 characters). It is not granted to the API roles.
+- `submit_issue(category, title, description, lat, lng, severity, place_label, image_paths)` is the only way to create a
+  report. It checks every input, rate limits, and that each photo exists in the caller's folder and is unused.
+- `private.is_attached_image`, `is_public_issue_image` and `user_upload_count` are yes/no or count helpers for storage policies.
 - Other planned tables are added in the phase that needs them.

@@ -7,11 +7,15 @@ import { PageShell } from '@/components/PageShell'
 import { Button } from '@/components/ui/button'
 import { requestPasswordReset } from '@/features/auth/api'
 import { authErrorMessage } from '@/features/auth/errors'
+import { useCaptcha } from '@/features/auth/useCaptcha'
 import { emailSchema } from '@/features/auth/schemas'
 
 export function ForgotPasswordPage() {
-  const request = useMutation({ mutationFn: requestPasswordReset })
-  const { errors, onSubmit } = useZodForm(emailSchema, ({ email }) => request.mutate(email))
+  const captcha = useCaptcha()
+  const request = useMutation({ mutationFn: requestPasswordReset, onSettled: captcha.reset })
+  const { errors, onSubmit } = useZodForm(emailSchema, ({ email }) =>
+    request.mutate({ email, captchaToken: captcha.token }),
+  )
 
   return (
     <PageShell title="Reset your password">
@@ -23,7 +27,9 @@ export function ForgotPasswordPage() {
       ) : (
         <form className="space-y-4" onSubmit={onSubmit} noValidate>
           <Field label="Email" name="email" type="email" autoComplete="email" error={errors.email} />
-          <Button type="submit" className="w-full" disabled={request.isPending}>
+          {captcha.element}
+          {captcha.missing && <p className="text-sm text-muted-foreground">Complete the security check to continue.</p>}
+          <Button type="submit" className="w-full" disabled={request.isPending || captcha.missing}>
             {request.isPending ? 'Sending…' : 'Send reset link'}
           </Button>
         </form>

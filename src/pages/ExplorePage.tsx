@@ -14,6 +14,8 @@ import type { IssueCategory } from '@/lib/database.types'
 import { env } from '@/lib/supabase'
 import { useDebouncedValue } from '@/lib/useDebouncedValue'
 
+import { MapLegend } from '@/features/map/MapLegend'
+
 const IssueMap = lazy(() => import('@/features/map/IssueMap').then((m) => ({ default: m.IssueMap })))
 
 export function ExplorePage() {
@@ -155,9 +157,8 @@ export function ExplorePage() {
                   onBoundsChange={onBoundsChange}
                 />
               </Suspense>
-              <p className="mt-2 text-sm text-muted-foreground">
-                Marker colour shows severity: darker red is more severe, grey is not yet rated. Positions are approximate.
-              </p>
+              <MapLegend />
+              <p className="mt-2 text-sm text-muted-foreground">Marker positions are approximate.</p>
             </div>
 
             <aside aria-label="Issues in view" className="space-y-4">

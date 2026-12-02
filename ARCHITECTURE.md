@@ -20,6 +20,13 @@ Leaflet (through react-leaflet) loads on the map page only. Place search uses Ge
 through TanStack Query (delay, minimum length, cache). Issues for the visible window come from the
 `issues_in_bounds` database function, so filtering and distance maths happen in PostGIS.
 
+## Reporting
+
+`ReportPage` validates with zod, shrinks photos on a canvas (`features/reports/images.ts`), uploads them to the
+private bucket and then calls `submit_issue`; if the call fails the uploaded files are removed again. The map
+picker (`PinMap`) loads on the report page only. Turnstile loads only on pages with a sign-in form, and only if
+`VITE_TURNSTILE_SITE_KEY` is set.
+
 ## Decisions
 
 - Supabase client is `null` until environment variables validate, so setup errors are visible.

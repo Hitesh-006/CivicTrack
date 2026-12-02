@@ -23,11 +23,22 @@ export const session = {
   user,
 }
 
+export const tinyPng = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+  'base64',
+)
+
 export type Options = {
   loginError?: string
   logoutFails?: boolean
   issues?: unknown[]
   home?: { lat: number; lng: number }
+  /** Reports returned by my_issues. */
+  myIssues?: unknown[]
+  /** Error text the submit_issue call fails with, e.g. 'rate_limit'. */
+  submitError?: string
+  /** Make photo uploads fail. */
+  uploadFails?: boolean
 }
 
 export async function mockSupabase(page: Page, options: Options = {}) {
@@ -51,7 +62,13 @@ export async function mockSupabase(page: Page, options: Options = {}) {
     const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }
     if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers })
 
-    const body = request.postDataJSON() as Record<string, unknown> | null
+    // Photo uploads are multipart, not JSON.
+    let body: Record<string, unknown> | null = null
+    try {
+      body = request.postDataJSON() as Record<string, unknown> | null
+    } catch {
+      body = null
+    }
     calls.push({ method: request.method(), path: url.pathname, query: url.search, body })
     const json = (data: unknown, status = 200) => route.fulfill({ status, headers, json: data })
 
@@ -83,9 +100,34 @@ export async function mockSupabase(page: Page, options: Options = {}) {
       case '/rest/v1/rpc/issues_in_bounds':
       case '/rest/v1/rpc/issues_nearby':
         return json(options.issues ?? [])
+      case '/rest/v1/rpc/my_issues':
+        return json(options.myIssues ?? [])
+      case '/rest/v1/rpc/submit_issue':
+        if (options.submitError) return json({ code: 'P0001', message: options.submitError }, 400)
+        return json('99999999-9999-4999-8999-999999999999')
+      case '/storage/v1/object/sign/issue-images':
+        return json(
+          ((body?.paths as string[] | undefined) ?? []).map((path) => ({
+            path,
+            signedURL: `/object/sign/issue-images/${path}?token=t`,
+            error: null,
+          })),
+        )
       case '/rest/v1/user_roles':
         return json([])
       default:
+        if (url.pathname.startsWith('/storage/v1/object/issue-images/')) {
+          if (request.method() === 'POST') {
+            return options.uploadFails
+              ? json({ message: 'denied', statusCode: '403', error: 'denied' }, 403)
+              : json({ Key: url.pathname.replace('/storage/v1/object/', '') })
+          }
+          return json({})
+        }
+        if (url.pathname === '/storage/v1/object/issue-images' && request.method() === 'DELETE') return json([])
+        if (url.pathname.startsWith('/storage/v1/object/sign/issue-images/')) {
+          return route.fulfill({ status: 200, headers: { ...headers, 'content-type': 'image/png' }, body: tinyPng })
+        }
         return json({}, 404)
     }
   })

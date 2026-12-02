@@ -45,9 +45,9 @@ export const router = createBrowserRouter([
             children: [
               { path: 'dashboard', lazy: async () => ({ Component: (await import('@/pages/DashboardPage')).DashboardPage }) },
               { path: 'profile', lazy: async () => ({ Component: (await import('@/pages/ProfilePage')).ProfilePage }) },
-              { path: 'report', element: planned('Report an issue', 5, 'Submit a photo, category and map pin for a civic problem.') },
+              { path: 'report', lazy: async () => ({ Component: (await import('@/pages/ReportPage')).ReportPage }) },
               { path: 'neighbourhood', element: planned('My neighbourhood', 9, 'Issues, history and the Civic Health Index for your locality.') },
-              { path: 'my-reports', element: planned('My reports', 5, 'Track the reports you have submitted.') },
+              { path: 'my-reports', lazy: async () => ({ Component: (await import('@/pages/MyReportsPage')).MyReportsPage }) },
               { path: 'surveys', element: planned('Surveys', 9, 'Short periodic surveys about your neighbourhood.') },
               { path: 'feedback', element: planned('Feedback', 11, 'Report bugs, suggest features and flag wrong map information.') },
             ],

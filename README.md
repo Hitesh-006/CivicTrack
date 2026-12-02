@@ -2,7 +2,7 @@
 
 From reporting civic problems to understanding neighbourhood health.
 
-**Status:** Phase 4 (locality search and map). Accounts, landing page, place search and the issue map work; issue reporting is not built yet, so the map has no issues until some are added by hand. See IMPLEMENTATION_PROGRESS.md.
+**Status:** Phase 5 (issue reporting). Residents can report an issue with a map pin and photos; every report waits for moderator review, and moderation screens arrive in Phase 6, so until then the public map shows only issues approved by hand in the database. See IMPLEMENTATION_PROGRESS.md.
 
 ## Run locally
 
@@ -93,3 +93,25 @@ log out, resend confirmation, reset password. Open email links in the same brows
 ## Deployment
 
 Planned for Phase 12.
+
+## Reporting issues and photos (Phase 5)
+
+Keep Supabase's anonymous sign-ins turned off. Reports are sent through the `submit_issue` database function, never by writing to the table. They
+start as `PENDING_REVIEW`, are visible only to their author, and are limited to 5 per day and 10
+waiting for review. Photos are resized in the browser (which also removes GPS data) and stored in
+the private `issue-images` bucket. The migration creates the bucket; no dashboard steps are needed.
+
+To approve a report by hand until Phase 6 (Supabase dashboard > SQL editor):
+
+    update public.issues set status = 'APPROVED' where id = '<report id>';
+
+## Optional: Cloudflare Turnstile (bot check)
+
+Without it the app works as before. To switch it on:
+
+1. Cloudflare dashboard > Turnstile > Add widget. Add `localhost` and your deployed host. Choose "Managed".
+2. Put the **site key** in `.env.local` as `VITE_TURNSTILE_SITE_KEY=...`.
+3. Supabase dashboard > Authentication > Attack Protection > enable CAPTCHA, provider Turnstile, and
+   paste the **secret key** there. The secret never goes in this repository or in `.env` files.
+
+Turn on both together: if only Supabase enforces it, sign-in forms cannot succeed.

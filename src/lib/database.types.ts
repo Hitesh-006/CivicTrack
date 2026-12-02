@@ -21,6 +21,21 @@ export type IssueSummary = {
 }
 export type NearbyIssue = IssueSummary & { distance_m: number }
 
+/** One of the signed-in user's own reports, including ones still awaiting review. */
+export type MyIssue = {
+  id: string
+  category: IssueCategory
+  title: string
+  description: string | null
+  severity: number | null
+  status: IssueStatus
+  place_label: string | null
+  lat: number
+  lng: number
+  created_at: string
+  image_paths: string[]
+}
+
 type ProfileRow = {
   id: string
   display_name: string
@@ -66,6 +81,15 @@ export type Database = {
         }
         Returns: IssueSummary[]
       }
+      submit_issue: {
+        Args: {
+          p_category: IssueCategory; p_title: string; p_description: string | null
+          p_lat: number; p_lng: number; p_severity?: number | null
+          p_place_label?: string | null; p_image_paths?: string[]
+        }
+        Returns: string
+      }
+      my_issues: { Args: Record<never, never>; Returns: MyIssue[] }
       issues_nearby: {
         Args: {
           center_lat: number; center_lng: number; radius_m?: number

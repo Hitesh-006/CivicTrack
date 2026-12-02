@@ -25,15 +25,25 @@ export const statusLabels: Record<IssueStatus, string> = {
   RECURRING: 'Recurring problem',
 }
 
+/** What each status means to the person who reported it. */
+export const statusNote: Record<IssueStatus, string> = {
+  PENDING_REVIEW: 'Waiting for moderator review. Only you can see it.',
+  APPROVED: 'Approved and visible on the public map.',
+  REJECTED: 'A moderator did not approve this report. It is not public.',
+  IN_PROGRESS: 'Repair is in progress.',
+  RESOLUTION_PENDING_VERIFICATION: 'A repair was reported and is waiting for residents to check it.',
+  RESOLVED: 'Resolved.',
+  RECURRING: 'This problem has come back.',
+}
+
 export const severityLabel = (severity: number | null) =>
   severity === null ? 'Not yet rated' : `${severity} of 5`
 
-/** Colour supports the text label, never replaces it. */
+/** Amber to deep red, each step dark enough for a white symbol. Colour supports the text label, never replaces it. */
+export const severityColors = ['#a16207', '#c2410c', '#dc2626', '#b91c1c', '#7f1d1d'] as const
 export function severityColor(severity: number | null): string {
   if (severity === null) return '#6b7280'
-  if (severity >= 4) return '#b91c1c'
-  if (severity === 3) return '#c2410c'
-  return '#a16207'
+  return severityColors[Math.min(5, Math.max(1, Math.round(severity))) - 1] ?? '#6b7280'
 }
 
 export function formatDistance(meters: number): string {

@@ -6,6 +6,7 @@ import { useAuth } from '@/features/auth/context'
 import { fetchIssuesNearby } from '@/features/issues/api'
 import { categoryLabels, formatDistance, statusLabels } from '@/features/issues/categories'
 import { getProfile } from '@/features/profile/api'
+import { fetchMyIssues } from '@/features/reports/api'
 import { HOME_RADIUS_M } from '@/lib/config'
 
 const sections = [
@@ -13,7 +14,6 @@ const sections = [
   ['Recurring issues', 'Appear once infrastructure memory exists.', 8],
   ['Civic Health Index', 'Needs verified issues and resident surveys.', 9],
   ['Surveys', 'Monthly neighbourhood surveys are planned.', 9],
-  ['Your reports', 'Appear once you can submit reports.', 5],
 ] as const
 
 export function DashboardPage() {
@@ -31,6 +31,8 @@ export function DashboardPage() {
     queryFn: () => fetchIssuesNearby(lat!, lng!, HOME_RADIUS_M),
     enabled: lat !== null && lng !== null,
   })
+
+  const mine = useQuery({ queryKey: ['my-issues'], queryFn: fetchMyIssues })
 
   return (
     <main id="main" className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-6">
@@ -97,6 +99,33 @@ export function DashboardPage() {
               </li>
             ))}
           </ul>
+        )}
+      </section>
+
+      <section className="mt-10" aria-labelledby="mine-heading">
+        <h2 id="mine-heading" className="text-xl font-semibold">
+          Your reports
+        </h2>
+        {mine.isPending ? (
+          <p role="status" className="mt-2 text-muted-foreground">Loading your reports…</p>
+        ) : mine.isError ? (
+          <div className="mt-2"><Notice tone="error">Could not load your reports.</Notice></div>
+        ) : mine.data.length === 0 ? (
+          <p className="mt-2 text-muted-foreground">You haven’t sent any reports yet.</p>
+        ) : (
+          <>
+            <ul className="mt-3 divide-y rounded-md border bg-card">
+              {mine.data.slice(0, 3).map((report) => (
+                <li key={report.id} className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:justify-between">
+                  <span className="font-medium">{report.title}</span>
+                  <span className="text-sm text-muted-foreground">{statusLabels[report.status]}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 text-sm">
+              <Link className="underline" to="/my-reports">See all {mine.data.length} of your reports</Link>
+            </p>
+          </>
         )}
       </section>
 

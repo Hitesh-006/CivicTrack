@@ -8,12 +8,16 @@ import { Button } from '@/components/ui/button'
 import { signUp } from '@/features/auth/api'
 import { useAuth } from '@/features/auth/context'
 import { authErrorMessage } from '@/features/auth/errors'
+import { useCaptcha } from '@/features/auth/useCaptcha'
 import { registerSchema } from '@/features/auth/schemas'
 
 export function RegisterPage() {
   const { session } = useAuth()
-  const register = useMutation({ mutationFn: signUp })
-  const { errors, onSubmit } = useZodForm(registerSchema, (values) => register.mutate(values))
+  const captcha = useCaptcha()
+  const register = useMutation({ mutationFn: signUp, onSettled: captcha.reset })
+  const { errors, onSubmit } = useZodForm(registerSchema, (values) =>
+    register.mutate({ ...values, captchaToken: captcha.token }),
+  )
 
   if (session) return <Navigate to="/dashboard" replace />
 
@@ -51,7 +55,9 @@ export function RegisterPage() {
           autoComplete="new-password"
           error={errors.confirmPassword}
         />
-        <Button type="submit" className="w-full" disabled={register.isPending}>
+        {captcha.element}
+        {captcha.missing && <p className="text-sm text-muted-foreground">Complete the security check to continue.</p>}
+        <Button type="submit" className="w-full" disabled={register.isPending || captcha.missing}>
           {register.isPending ? 'Creating account…' : 'Register'}
         </Button>
       </form>

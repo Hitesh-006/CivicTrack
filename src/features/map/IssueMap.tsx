@@ -1,8 +1,11 @@
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { useEffect } from 'react'
+import { createElement, useEffect } from 'react'
+import { flushSync } from 'react-dom'
+import { createRoot } from 'react-dom/client'
 import { CircleMarker, MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-leaflet'
 import { categoryLabels, severityColor } from '@/features/issues/categories'
+import { categoryIcons } from './categoryIcons'
 import type { Bounds } from '@/features/issues/api'
 import type { IssueSummary } from '@/lib/database.types'
 
@@ -38,16 +41,43 @@ function FlyTo({ target, focusKey }: { target: LatLng | null; focusKey: number }
   return null
 }
 
-function dotIcon(issue: IssueSummary, selected: boolean) {
-  const size = selected ? 26 : 20
-  return L.divIcon({
+/** Symbols are drawn to SVG text once, when the map loads, because Leaflet icons are plain HTML. */
+const glyphs = Object.fromEntries(
+  (Object.keys(categoryIcons) as IssueSummary['category'][]).map((category) => {
+    const holder = document.createElement('div')
+    const root = createRoot(holder)
+    flushSync(() => root.render(createElement(categoryIcons[category], { size: 18, color: '#fff', strokeWidth: 2.25 })))
+    const svg = holder.innerHTML
+    root.unmount()
+    return [category, svg]
+  }),
+) as Record<IssueSummary['category'], string>
+
+const iconCache = new Map<string, L.DivIcon>()
+
+/** A coloured disc (severity) holding the category symbol, with the severity number in a corner badge. */
+function markerIcon(issue: IssueSummary, selected: boolean) {
+  const key = `${issue.category}|${issue.severity}|${selected}`
+  const cached = iconCache.get(key)
+  if (cached) return cached
+  const size = selected ? 38 : 32
+  const glyph = glyphs[issue.category]
+  const badge =
+    issue.severity === null
+      ? ''
+      : `<span style="position:absolute;right:-5px;bottom:-5px;min-width:15px;height:15px;border-radius:9999px;background:#fff;color:#111;border:1.5px solid ${severityColor(
+          issue.severity,
+        )};font:700 10px/12px system-ui,sans-serif;text-align:center">${Number(issue.severity)}</span>`
+  const icon = L.divIcon({
     className: '',
     iconSize: [size, size],
     iconAnchor: [size / 2, size / 2],
-    html: `<span style="display:block;width:${size}px;height:${size}px;border-radius:9999px;background:${severityColor(
+    html: `<span style="position:relative;display:flex;align-items:center;justify-content:center;width:${size}px;height:${size}px;border-radius:9999px;background:${severityColor(
       issue.severity,
-    )};border:3px solid #fff;box-shadow:0 0 0 ${selected ? 3 : 1}px #14532d"></span>`,
+    )};border:3px solid #fff;box-shadow:0 0 0 ${selected ? 3 : 1}px #14532d,0 1px 4px rgba(0,0,0,.4);box-sizing:border-box">${glyph}${badge}</span>`,
   })
+  iconCache.set(key, icon)
+  return icon
 }
 
 type Props = {
@@ -85,7 +115,7 @@ export function IssueMap({ apiKey, start, target, focusKey, issues, selectedId, 
         <Marker
           key={issue.id}
           position={[issue.lat, issue.lng]}
-          icon={dotIcon(issue, issue.id === selectedId)}
+          icon={markerIcon(issue, issue.id === selectedId)}
           title={`${categoryLabels[issue.category]}: ${issue.title}`}
           // The list beside the map is the keyboard route; 300 markers would otherwise be 300 tab stops.
           keyboard={false}

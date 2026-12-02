@@ -28,10 +28,16 @@ const schema = z.object({
     .trim()
     .optional()
     .transform((key) => key || null),
+  // Optional: Cloudflare Turnstile site key (public by design). The secret goes only in the Supabase dashboard.
+  VITE_TURNSTILE_SITE_KEY: z
+    .string()
+    .trim()
+    .optional()
+    .transform((key) => key || null),
 })
 
 export type EnvResult =
-  | { ok: true; url: string; key: string; geoapifyKey: string | null }
+  | { ok: true; url: string; key: string; geoapifyKey: string | null; turnstileKey: string | null }
   | { ok: false; errors: string[] }
 
 export function parseEnv(source: Record<string, unknown>): EnvResult {
@@ -44,5 +50,6 @@ export function parseEnv(source: Record<string, unknown>): EnvResult {
     url: result.data.VITE_SUPABASE_URL,
     key: result.data.VITE_SUPABASE_PUBLISHABLE_KEY,
     geoapifyKey: result.data.VITE_GEOAPIFY_API_KEY,
+    turnstileKey: result.data.VITE_TURNSTILE_SITE_KEY,
   }
 }

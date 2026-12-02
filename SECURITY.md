@@ -11,11 +11,25 @@
 - Post-login redirects are limited to in-app paths.
 
 - Public issues expose no reporter: `reporter_id` has no grant for visitors or residents.
-- Residents cannot create, edit or delete issues yet (tested).
+- Residents cannot insert, edit or delete issue rows. They send reports through `submit_issue`, which forces
+  `PENDING_REVIEW` and the caller as reporter (tested).
+- A pending report is visible only to its author, through `my_issues` (tested).
+- Report limits (5 per 24 h, 10 pending, 4 photos, 30 uploads per 24 h) are enforced in the database, one user at a time under a lock (tested).
+- Photos live in a private bucket with opaque random paths (no user id, because approved photos are public), owned via the uploader's token, with a fixed name pattern, size and type limit.
+  They become readable by others only after the report is public, and an attached photo cannot be deleted by its uploader (tested).
+- Photos are re-drawn in the browser, which removes EXIF data such as GPS position. This is not a server guarantee:
+  someone calling the API directly can upload any JPEG, PNG or WebP within the limits.
+- Optional Turnstile check on sign-up, login, resend and password reset; the secret key stays in Supabase.
 - The Geoapify key is a browser key by design. Restrict it to your site's origins; treat it as public.
 - Search results are validated before use; invalid ones are dropped.
 
 ## Limits
+
+- Phase 5 review found and fixed: reporter id inside photo paths, an upload-count race, and anonymous-auth accounts.
+  Still open and documented: upload then delete can churn bandwidth within the daily cap; unattached photos need a
+  cleanup job; a user can copy another person's already-public photo into their own report (moderators should check);
+  moderators cannot yet see pending photos (Phase 6); keep Supabase "anonymous sign-ins" switched off.
+- Signed photo links last 10 minutes.
 
 - Route guards and the reset-page check are interface behaviour. The database and Supabase Auth
   are the enforcement points; a signed-in session can call the password API directly.
@@ -27,5 +41,5 @@
 
 ## Not yet in place
 
-CAPTCHA (Turnstile), application rate limits, abuse reporting, upload rules and account deletion.
+Abuse reporting, orphan-upload cleanup, server-side image inspection and account deletion. Turnstile is optional until you turn it on.
 Do not open public registration yet.

@@ -38,6 +38,13 @@ describe('parseEnv', () => {
     expect(given.ok && given.geoapifyKey).toBe('abc')
   })
 
+  it('treats the Turnstile site key as optional', () => {
+    const source = { VITE_SUPABASE_URL: url, VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test' }
+    expect(parseEnv(source).ok && (parseEnv(source) as { turnstileKey: unknown }).turnstileKey).toBe(null)
+    const given = parseEnv({ ...source, VITE_TURNSTILE_SITE_KEY: ' 0x4AAA ' })
+    expect(given.ok && given.turnstileKey).toBe('0x4AAA')
+  })
+
   it('rejects a malformed URL', () => {
     expect(
       parseEnv({ VITE_SUPABASE_URL: 'nope', VITE_SUPABASE_PUBLISHABLE_KEY: 'k' }).ok,

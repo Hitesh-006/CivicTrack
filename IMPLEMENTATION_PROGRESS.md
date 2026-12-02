@@ -39,14 +39,30 @@
 - [x] Migration applied to the hosted project
 - [x] Search and map checked with your real Geoapify key
 
-## Phases 5–12
+## Phase 5 — Issue reporting (complete)
+
+- [x] Migration: `issue_images`, private `issue-images` bucket (2 MB, JPEG/PNG/WebP), storage policies, `submit_issue`, `my_issues`
+- [x] Reports always start `PENDING_REVIEW`; direct inserts stay denied; limits of 5 a day, 10 pending, 4 photos, 30 uploads a day
+- [x] Report form with validation, map pin (click, drag), place search, current location and typed coordinates
+- [x] Photo resize and EXIF/GPS removal in the browser, file-signature check, preview and removal
+- [x] My reports page and dashboard section with real data and honest empty and error states
+- [x] Optional Cloudflare Turnstile on register, login, resend and password reset
+- [x] Database tests with deliberate-break checks, unit tests, browser tests and accessibility scans
+- [x] Migration applied to the hosted project and a real report, photo and approval checked by you
+
+## Phases 6–12
 
 Not started.
 
 ## Known limitations
 
 - Ward and locality boundaries are not loaded (no verified, licensed dataset chosen yet); `localities` is empty.
-- No issues can be created until Phase 5; test rows must be added by hand.
+- Until Phase 6 there are no moderation screens: approve a report with one line of SQL (see README).
+- Photos that were uploaded but never attached to a report (for example, the tab closed mid-submit) remain until a cleanup job exists; they count toward the 30 uploads a day.
+- No reverse geocoding: the landmark note is typed or taken from a search result. It is not shown publicly yet.
+- Upload-then-delete churn and orphan photos need a cleanup job and byte quota (planned for the deployment phase).
+- A report cannot be edited or withdrawn by its author yet.
+- Report limits are checked in the database; Turnstile is the only protection against automated sign-ups until Supabase Auth limits are tuned.
 - Severity and community-activity map layers, and road-segment analysis, come in later phases.
 - Locality is free text at registration; a verified place is chosen on the map page.
 - Browser tests mock Supabase and Geoapify; real-service behaviour is checked by hand.

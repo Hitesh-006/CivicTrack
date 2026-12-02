@@ -9,16 +9,18 @@ import { resendVerification, signIn } from '@/features/auth/api'
 import { useAuth } from '@/features/auth/context'
 import { authErrorMessage, errorCode } from '@/features/auth/errors'
 import { safeRedirect } from '@/features/auth/redirect'
+import { useCaptcha } from '@/features/auth/useCaptcha'
 import { loginSchema } from '@/features/auth/schemas'
 
 export function LoginPage() {
   const { session } = useAuth()
   const state = useLocation().state as { from?: unknown } | null
-  const login = useMutation({ mutationFn: signIn })
-  const resend = useMutation({ mutationFn: resendVerification })
+  const captcha = useCaptcha()
+  const login = useMutation({ mutationFn: signIn, onSettled: captcha.reset })
+  const resend = useMutation({ mutationFn: resendVerification, onSettled: captcha.reset })
   const { errors, onSubmit } = useZodForm(loginSchema, (values) => {
     resend.reset()
-    login.mutate(values)
+    login.mutate({ ...values, captchaToken: captcha.token })
   })
 
   if (session) return <Navigate to={safeRedirect(state?.from)} replace />
@@ -31,8 +33,8 @@ export function LoginPage() {
       {unverified && login.variables && (
         <Button
           variant="outline"
-          disabled={resend.isPending || resend.isSuccess}
-          onClick={() => resend.mutate(login.variables.email)}
+          disabled={resend.isPending || resend.isSuccess || captcha.missing}
+          onClick={() => resend.mutate({ email: login.variables.email, captchaToken: captcha.token })}
         >
           Resend confirmation email
         </Button>
@@ -42,7 +44,9 @@ export function LoginPage() {
       <form className="space-y-4" onSubmit={onSubmit} noValidate>
         <Field label="Email" name="email" type="email" autoComplete="email" error={errors.email} />
         <Field label="Password" name="password" type="password" autoComplete="current-password" error={errors.password} />
-        <Button type="submit" className="w-full" disabled={login.isPending}>
+        {captcha.element}
+        {captcha.missing && <p className="text-sm text-muted-foreground">Complete the security check to continue.</p>}
+        <Button type="submit" className="w-full" disabled={login.isPending || captcha.missing}>
           {login.isPending ? 'Logging in…' : 'Log in'}
         </Button>
       </form>

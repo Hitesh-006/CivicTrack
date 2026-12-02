@@ -136,8 +136,19 @@ describe('role escalation', () => {
     const { rows } = await db.query(`
       select proname from pg_proc
       where pronamespace = 'private'::regnamespace
-        and has_function_privilege('authenticated', oid, 'execute')`)
-    expect(rows).toEqual([{ proname: 'has_role' }])
+        and has_function_privilege('authenticated', oid, 'execute')
+      order by proname`)
+    expect(rows).toEqual([
+      { proname: 'has_role' },
+      { proname: 'is_attached_image' },
+      { proname: 'is_public_issue_image' },
+      { proname: 'user_upload_count' },
+    ])
+    const anon = await db.query(`
+      select proname from pg_proc
+      where pronamespace = 'private'::regnamespace
+        and has_function_privilege('anon', oid, 'execute')`)
+    expect(anon.rows).toEqual([{ proname: 'is_public_issue_image' }])
   })
 })
 
@@ -346,5 +357,240 @@ describe('issues and spatial queries', () => {
   ])('cannot be changed by users: %s', async (sql) => {
     await expect(as(ASHA, sql)).rejects.toThrow(/permission denied/)
     await expect(as(null, sql)).rejects.toThrow(/permission denied/)
+  })
+})
+
+describe('issue reporting', () => {
+  const U1 = '00000000-0000-0000-0000-000000000101'
+  const U2 = '00000000-0000-0000-0000-000000000102'
+  const U3 = '00000000-0000-0000-0000-000000000103'
+  const U4 = '00000000-0000-0000-0000-000000000104'
+  const U5 = '00000000-0000-0000-0000-000000000105'
+  // Paths never contain the user id: approved photos are public.
+  const img = (uid: string, n: number, ext = 'jpg') =>
+    `00000000-0000-4000-9000-${uid.slice(-12)}/00000000-0000-4000-8000-${String(n).padStart(12, '0')}.${ext}`
+  const upload = (uid: string, name: string, bucket = 'issue-images') =>
+    as(uid, `insert into storage.objects (bucket_id, name) values ('${bucket}', '${name}')`)
+  const submit = (uid: string, args = '', title = 'Deep pothole near school') =>
+    as(
+      uid,
+      `select public.submit_issue(p_category => 'pothole', p_title => '${title}', p_description => 'Wide',
+        p_lat => 12.97, p_lng => 77.59 ${args}) as id`,
+    )
+
+  beforeAll(async () => {
+    for (const u of [U1, U2, U3, U4, U5]) await addUser(u, {})
+  })
+
+  it('stores a report as pending, owned by the caller, and hidden from everyone else', async () => {
+    const { rows } = await as(
+      U1,
+      `select public.submit_issue('garbage', '  Overflowing bin  ', '  ', 12.97, 77.59, 4::smallint, 'Near the park') as id`,
+    )
+    const id = rows[0]?.id as string
+    const stored = await db.query(
+      'select status, reporter_id, title, description, place_label, severity from public.issues where id = $1',
+      [id],
+    )
+    expect(stored.rows).toEqual([
+      { status: 'PENDING_REVIEW', reporter_id: U1, title: 'Overflowing bin', description: null, place_label: 'Near the park', severity: 4 },
+    ])
+    expect((await as(null, `select id from issues where id = '${id}'`)).rows).toEqual([])
+    expect((await as(U2, `select id from issues where id = '${id}'`)).rows).toEqual([])
+    expect((await as(U1, `select id from issues where id = '${id}'`)).rows).toEqual([])
+  })
+
+  it('shows my_issues only to the author, with photos', async () => {
+    const a = img(U2, 1)
+    await upload(U2, a)
+    await submit(U2, `, p_image_paths => array['${a}']`)
+    const mine = await as(U2, 'select title, status, image_paths, lat, lng from my_issues()')
+    expect(mine.rows).toEqual([
+      { title: 'Deep pothole near school', status: 'PENDING_REVIEW', image_paths: [a], lat: 12.97, lng: 77.59 },
+    ])
+    expect((await as(U3, 'select * from my_issues()')).rows).toEqual([])
+    await expect(as(null, 'select * from my_issues()')).rejects.toThrow()
+  })
+
+  it('refuses anonymous submissions and direct writes', async () => {
+    await expect(as(null, `select public.submit_issue('pothole','Valid title',null,1,1)`)).rejects.toThrow()
+    await expect(
+      as(U3, `insert into public.issues (category, title, location) values ('pothole','Direct insert', 'POINT(1 1)')`),
+    ).rejects.toThrow()
+    await expect(as(U3, `insert into public.issue_images (issue_id, storage_path) values (gen_random_uuid(), 'x')`)).rejects.toThrow()
+    await expect(as(U3, `select reporter_id from public.issues`)).rejects.toThrow()
+    await expect(as(U3, `select place_label from public.issues`)).rejects.toThrow()
+  })
+
+  it.each([
+    ['short title', `select public.submit_issue('pothole','abc',null,12,77)`],
+    ['long title', `select public.submit_issue('pothole','${'x'.repeat(121)}',null,12,77)`],
+    ['long description', `select public.submit_issue('pothole','Valid title','${'x'.repeat(2001)}',12,77)`],
+    ['latitude out of range', `select public.submit_issue('pothole','Valid title',null,91,77)`],
+    ['longitude out of range', `select public.submit_issue('pothole','Valid title',null,12,181)`],
+    ['NaN latitude', `select public.submit_issue('pothole','Valid title',null,'NaN'::float8,77)`],
+    ['null location', `select public.submit_issue('pothole','Valid title',null,null,77)`],
+    ['bad severity', `select public.submit_issue('pothole','Valid title',null,12,77,9::smallint)`],
+    ['short place label', `select public.submit_issue('pothole','Valid title',null,12,77,null,'a')`],
+    ['bad category', `select public.submit_issue('sinkhole','Valid title',null,12,77)`],
+  ])('rejects %s', async (_name, sql) => {
+    await expect(as(U4, sql)).rejects.toThrow(/invalid_input|invalid input value for enum/)
+    expect((await as(U4, 'select * from my_issues()')).rows).toEqual([])
+  })
+
+  it('rejects photos that are foreign, missing, malformed, duplicated or too many', async () => {
+    const mine = img(U4, 1)
+    const theirs = img(U5, 2)
+    await upload(U4, mine)
+    await upload(U5, theirs)
+    const attempts = [
+      `array['${theirs}']`,
+      `array['${img(U4, 99)}']`,
+      `array['../${theirs}']`,
+      `array['${U4}/not-a-uuid.jpg']`,
+      `array['${mine}','${mine}']`,
+      `array[null]::text[]`,
+      `array['${mine}','${img(U4, 2)}','${img(U4, 3)}','${img(U4, 4)}','${img(U4, 5)}']`,
+    ]
+    for (const n of [2, 3, 4, 5]) await upload(U4, img(U4, n))
+    for (const a of attempts) {
+      await expect(submit(U4, `, p_image_paths => ${a}`)).rejects.toThrow(/invalid_image/)
+    }
+    expect((await as(U4, 'select * from my_issues()')).rows).toEqual([])
+  })
+
+  it('accepts opaque paths that do not contain the user id, and ties ownership to the uploader', async () => {
+    const random = 'f47ac10b-58cc-4372-a567-0e02b2c3d479/6ba7b810-9dad-11d1-80b4-00c04fd430c8.webp'
+    await upload(U5, random)
+    const owner = await db.query(`select owner_id from storage.objects where name = $1`, [random])
+    expect(owner.rows).toEqual([{ owner_id: U5 }])
+    expect((await as(U2, `select name from storage.objects where name = '${random}'`)).rows).toEqual([])
+    await expect(submit(U2, `, p_image_paths => array['${random}']`)).rejects.toThrow(/invalid_image/)
+  })
+
+  it('refuses anonymous-sign-in accounts', async () => {
+    await db.query(`select set_config('request.jwt.claims', '{"is_anonymous":true}', false)`)
+    try {
+      await expect(submit(U5, '', 'Anonymous account report')).rejects.toThrow(/not_authenticated/)
+    } finally {
+      await db.query(`select set_config('request.jwt.claims', '', false)`)
+    }
+  })
+
+  it('refuses to attach the same photo twice', async () => {
+    const p = img(U4, 10)
+    await upload(U4, p)
+    await submit(U4, `, p_image_paths => array['${p}']`)
+    await expect(submit(U4, `, p_image_paths => array['${p}']`)).rejects.toThrow(/invalid_image/)
+  })
+
+  it('limits users to 5 reports a day and 10 pending', async () => {
+    const R = '00000000-0000-0000-0000-000000000201'
+    await addUser(R, {})
+    for (let i = 0; i < 5; i++) await submit(R, '', `Report number ${i}`)
+    await expect(submit(R, '', 'Report number 6')).rejects.toThrow(/rate_limit/)
+    // Another user is unaffected.
+    await submit(U5, '', 'Different reporter')
+
+    const P = '00000000-0000-0000-0000-000000000202'
+    await addUser(P, {})
+    for (let i = 0; i < 4; i++) {
+      await db.query(
+        `insert into public.issues (category, title, location, status, reporter_id, created_at)
+         select 'pothole', 'Old pending ' || g, 'POINT(77 12)', 'PENDING_REVIEW', $1, now() - interval '3 days'
+         from generate_series(1, 3) g`,
+        [P],
+      )
+    }
+    await expect(submit(P, '', 'One too many')).rejects.toThrow(/too_many_pending/)
+  })
+
+  it('stores photos only in the caller own folder, with a valid name', async () => {
+    const U = '00000000-0000-0000-0000-000000000301'
+    await addUser(U, {})
+    await upload(U, img(U, 1))
+    await upload(U, img(U, 2, 'webp'))
+    await expect(upload(U, `${U}/photo.jpg`)).rejects.toThrow()
+    await expect(upload(U, 'photo.jpg')).rejects.toThrow()
+    // Claiming another user as owner is refused.
+    await expect(
+      as(U, `insert into storage.objects (bucket_id, name, owner_id) values ('issue-images', '${img(U, 7)}', '${U3}')`),
+    ).rejects.toThrow()
+    await expect(upload(U, `${U}/00000000-0000-4000-8000-000000000009.gif`)).rejects.toThrow()
+    await expect(upload(U, img(U, 4), 'avatars')).rejects.toThrow()
+    await expect(upload(null as unknown as string, img(U, 5))).rejects.toThrow()
+  })
+
+  it('caps uploads at 30 a day', async () => {
+    const U = '00000000-0000-0000-0000-000000000302'
+    await addUser(U, {})
+    for (let i = 1; i <= 30; i++) await upload(U, img(U, i))
+    await expect(upload(U, img(U, 31))).rejects.toThrow()
+  })
+
+  it('keeps photos private until the report is approved', async () => {
+    const p = img(U1, 50)
+    await upload(U1, p)
+    const id = (await submit(U1, `, p_image_paths => array['${p}']`)).rows[0]?.id as string
+    const readable = (user: string | null) =>
+      as(user, `select name from storage.objects where name = '${p}'`)
+    expect((await readable(U1)).rows).toHaveLength(1)
+    expect((await readable(U2)).rows).toEqual([])
+    expect((await readable(null)).rows).toEqual([])
+    expect((await as(null, 'select * from issue_images')).rows).toEqual([])
+
+    await db.query(`update public.issues set status = 'APPROVED' where id = $1`, [id])
+    expect((await readable(U2)).rows).toHaveLength(1)
+    expect((await readable(null)).rows).toHaveLength(1)
+    expect((await as(null, 'select storage_path from issue_images')).rows).toEqual([{ storage_path: p }])
+
+    await db.query(`update public.issues set status = 'REJECTED' where id = $1`, [id])
+    expect((await readable(null)).rows).toEqual([])
+  })
+
+  it('lets owners delete only photos that are not attached to a report', async () => {
+    const U = '00000000-0000-0000-0000-000000000303'
+    await addUser(U, {})
+    const free = img(U, 1)
+    const used = img(U, 2)
+    await upload(U, free)
+    await upload(U, used)
+    await submit(U, `, p_image_paths => array['${used}']`)
+    const del = (user: string, name: string) =>
+      as(user, `delete from storage.objects where name = '${name}' returning name`)
+    expect((await del(U2, free)).rows).toEqual([])
+    expect((await del(U, used)).rows).toEqual([])
+    expect((await del(U, free)).rows).toEqual([{ name: free }])
+  })
+
+  it('does not let users replace or rename stored photos', async () => {
+    const U = '00000000-0000-0000-0000-000000000304'
+    await addUser(U, {})
+    await upload(U, img(U, 1))
+    const res = await as(U, `update storage.objects set name = '${img(U, 2)}' where name = '${img(U, 1)}' returning name`)
+    expect(res.rows).toEqual([])
+    const left = await db.query(`select name from storage.objects where name = $1`, [img(U, 1)])
+    expect(left.rows).toHaveLength(1)
+  })
+
+  it('configures the bucket as private, small and image-only', async () => {
+    const { rows } = await db.query(
+      `select public, file_size_limit, allowed_mime_types from storage.buckets where id = 'issue-images'`,
+    )
+    expect(rows).toEqual([
+      { public: false, file_size_limit: 2097152, allowed_mime_types: ['image/jpeg', 'image/png', 'image/webp'] },
+    ])
+  })
+
+  it('exposes only the reporting functions, and only to signed-in users', async () => {
+    const { rows } = await db.query(`
+      select proname, has_function_privilege('anon', oid, 'execute') as anon,
+             has_function_privilege('authenticated', oid, 'execute') as auth
+      from pg_proc where pronamespace = 'public'::regnamespace and proname in ('submit_issue', 'my_issues')
+      order by proname`)
+    expect(rows).toEqual([
+      { proname: 'my_issues', anon: false, auth: true },
+      { proname: 'submit_issue', anon: false, auth: true },
+    ])
   })
 })

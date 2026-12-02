@@ -16,5 +16,6 @@ describe('issue labels', () => {
     expect(severityLabel(null)).toBe('Not yet rated')
     expect(severityLabel(4)).toBe('4 of 5')
     expect(severityColor(null)).not.toBe(severityColor(5))
+    expect(new Set([1, 2, 3, 4, 5].map(severityColor)).size).toBe(5)
   })
 })

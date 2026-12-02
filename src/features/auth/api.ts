@@ -8,12 +8,14 @@ export async function signUp(input: {
   password: string
   displayName: string
   localityText: string
+  captchaToken?: string
 }) {
   const { data, error } = await requireSupabase().auth.signUp({
     email: input.email,
     password: input.password,
     options: {
       emailRedirectTo: appUrl('/auth/callback'),
+      captchaToken: input.captchaToken,
       data: { display_name: input.displayName, home_locality_text: input.localityText },
     },
   })
@@ -21,8 +23,9 @@ export async function signUp(input: {
   return { signedIn: data.session !== null }
 }
 
-export async function signIn(input: { email: string; password: string }) {
-  const { error } = await requireSupabase().auth.signInWithPassword(input)
+export async function signIn(input: { email: string; password: string; captchaToken?: string }) {
+  const { email, password, captchaToken } = input
+  const { error } = await requireSupabase().auth.signInWithPassword({ email, password, options: { captchaToken } })
   if (error) throw error
 }
 
@@ -34,18 +37,19 @@ export async function signOut() {
   if (error && (await auth.getSession()).data.session) throw error
 }
 
-export async function resendVerification(email: string) {
+export async function resendVerification(input: { email: string; captchaToken?: string }) {
   const { error } = await requireSupabase().auth.resend({
     type: 'signup',
-    email,
-    options: { emailRedirectTo: appUrl('/auth/callback') },
+    email: input.email,
+    options: { emailRedirectTo: appUrl('/auth/callback'), captchaToken: input.captchaToken },
   })
   if (error) throw error
 }
 
-export async function requestPasswordReset(email: string) {
-  const { error } = await requireSupabase().auth.resetPasswordForEmail(email, {
+export async function requestPasswordReset(input: { email: string; captchaToken?: string }) {
+  const { error } = await requireSupabase().auth.resetPasswordForEmail(input.email, {
     redirectTo: appUrl('/reset-password'),
+    captchaToken: input.captchaToken,
   })
   if (error) throw error
 }
