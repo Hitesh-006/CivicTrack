@@ -28,13 +28,14 @@ export function ExampleCards() {
   const { t } = useTranslation()
   return (
     <div className="relative mx-auto h-[28rem] w-full max-w-sm sm:max-w-md" role="group" aria-label={t('landing.example')}>
-      {samples.map(({ category, severity, status, className }) => {
+      {samples.map(({ category, severity, status, className }, index) => {
         const Icon = categoryIcons[category]
         return (
           <article
             key={category}
+            style={{ '--i': index } as React.CSSProperties}
             className={cn(
-              'absolute w-[88%] rounded-2xl border bg-card p-4 shadow-xl shadow-primary/10 ring-1 ring-black/5',
+              'example-card absolute w-[88%] rounded-2xl border bg-card p-4 shadow-xl shadow-primary/10 ring-1 ring-black/5',
               className,
             )}
           >

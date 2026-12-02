@@ -42,7 +42,7 @@ export function MyReportsPage() {
       )}
       {photos.isError && <div className="mt-4"><Notice tone="error">{t('myReports.photosError')}</Notice></div>}
       {reports.data && reports.data.length > 0 && (
-        <ul className="mt-6 space-y-4">
+        <ul className="m-pop mt-6 space-y-4">
           {reports.data.map((report) => (
             <li key={report.id} className="rounded-md border bg-card p-4">
               <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">

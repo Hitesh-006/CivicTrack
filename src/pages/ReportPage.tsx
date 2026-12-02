@@ -75,7 +75,7 @@ export function ReportPage() {
         </div>
       )}
 
-      <form ref={form} className="mt-6 space-y-6" onSubmit={onSubmit} noValidate>
+      <form ref={form} className="m-rise mt-6 space-y-6" onSubmit={onSubmit} noValidate>
         <div>
           <label htmlFor="category" className="block text-sm font-medium">
             {t('report.categoryLabel')}

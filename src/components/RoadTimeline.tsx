@@ -34,7 +34,7 @@ export function RoadTimeline() {
             }}
           />
         </div>
-        <ol className="space-y-6">
+        <ol className="reveal-on-scroll space-y-6">
           {events.map((event) => (
             <li key={event.id} className="relative pl-14">
               <span

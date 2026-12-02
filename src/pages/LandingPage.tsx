@@ -67,7 +67,7 @@ export function LandingPage() {
             {differences.map((id) => {
               const Icon = differenceIcons[id]
               return (
-                <article key={id} className="rounded-2xl border bg-background p-6 shadow-sm">
+                <article key={id} className="lift rounded-2xl border bg-background p-6 shadow-sm">
                   <span className="flex size-11 items-center justify-center rounded-xl bg-primary text-primary-foreground">
                     <Icon aria-hidden size={22} />
                   </span>

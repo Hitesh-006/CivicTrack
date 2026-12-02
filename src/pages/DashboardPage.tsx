@@ -37,7 +37,7 @@ export function DashboardPage() {
   const km = HOME_RADIUS_M / 1000
 
   return (
-    <main id="main" className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-6">
+    <main id="main" className="m-rise mx-auto w-full max-w-4xl px-4 py-8 sm:px-6">
       <h1 className="text-3xl font-bold tracking-tight">
         {profile.data ? t('dashboard.welcome', { name: profile.data.display_name }) : t('dashboard.welcomeBare')}
       </h1>

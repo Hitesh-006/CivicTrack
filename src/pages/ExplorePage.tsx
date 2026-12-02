@@ -65,7 +65,7 @@ export function ExplorePage() {
     setPicked((current) => (current.includes(category) ? current.filter((c) => c !== category) : [...current, category]))
 
   return (
-    <main id="main" className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
+    <main id="main" className="m-fade mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
       <h1 className="text-3xl font-bold tracking-tight">{t('explore.title')}</h1>
       <p className="mt-2 max-w-[62ch] text-muted-foreground">
         {t('explore.intro')}
@@ -197,7 +197,7 @@ export function ExplorePage() {
                     {t('explore.none')}
                   </p>
                 ) : (
-                  <ul className="mt-2 divide-y rounded-md border bg-card">
+                  <ul className="m-slide mt-2 divide-y rounded-md border bg-card">
                     {list.map((issue) => (
                       <li key={issue.id}>
                         <button

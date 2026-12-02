@@ -10,7 +10,7 @@ const baseEnv = {
 export default defineConfig({
   testDir: './e2e',
   forbidOnly: !!process.env.CI,
-  use: { trace: 'retain-on-failure' },
+  use: { reducedMotion: 'reduce', trace: 'retain-on-failure' },
   projects: [
     { name: 'chromium', testIgnore: 'captcha.spec.ts', use: { ...devices['Desktop Chrome'], baseURL: 'http://localhost:5199' } },
     // The security check is optional, so it is tested against a second server that has it switched on.
