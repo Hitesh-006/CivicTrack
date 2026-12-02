@@ -33,7 +33,7 @@ export const router = createBrowserRouter([
       {
         element: <AdaptiveLayout />,
         children: [
-          { path: 'explore', element: planned('Explore the map', 4, 'Search a locality and see verified issues on a map.') },
+          { path: 'explore', lazy: async () => ({ Component: (await import('@/pages/ExplorePage')).ExplorePage }) },
           { path: 'status', element: planned('System status', 11, 'Live checks for the website, sign-in, database and map services.') },
         ],
       },

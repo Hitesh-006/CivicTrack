@@ -18,7 +18,7 @@
 - [x] Migration applied to the hosted project
 - [x] Email flows checked against the hosted project
 
-## Phase 3 — Main UI 
+## Phase 3 — Main UI (complete)
 
 - [x] Design system: deep-green theme, Public Sans font (self-hosted)
 - [x] Landing page (no invented statistics; the road history is labelled as an example)
@@ -29,14 +29,25 @@
 - [x] Browser tests at 320, 375, 768 and 1280 px; automated accessibility scan (axe)
 - [x] Your visual review on a real phone
 
-## Phases 4–12
+## Phase 4 — Locality search and maps (awaiting live verification)
+
+- [x] Migration: home place on profiles, issues table (approved issues only are public), bounds and nearby queries
+- [x] Geoapify place search (delayed, cached, validated) and map tiles with attribution
+- [x] Leaflet map with issue markers, category and severity filters, detail panel and an accessible list of issues in view
+- [x] Save a searched place as your home locality; dashboard shows real nearby issues
+- [x] Database, unit and browser tests
+- [ ] Migration applied to the hosted project
+- [ ] Search and map checked with your real Geoapify key
+
+## Phases 5–12
 
 Not started.
 
 ## Known limitations
 
-- Locality is free text until Phase 4; ward selection is not offered.
-- Trust levels are not implemented.
-- Browser tests mock Supabase.
-- Automated accessibility scans do not replace testing with a screen reader and keyboard.
+- Ward and locality boundaries are not loaded (no verified, licensed dataset chosen yet); `localities` is empty.
+- No issues can be created until Phase 5; test rows must be added by hand.
+- Severity and community-activity map layers, and road-segment analysis, come in later phases.
+- Locality is free text at registration; a verified place is chosen on the map page.
+- Browser tests mock Supabase and Geoapify; real-service behaviour is checked by hand.
 - Dark mode is not styled.

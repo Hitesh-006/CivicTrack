@@ -23,7 +23,12 @@ export const session = {
   user,
 }
 
-export type Options = { loginError?: string; logoutFails?: boolean }
+export type Options = {
+  loginError?: string
+  logoutFails?: boolean
+  issues?: unknown[]
+  home?: { lat: number; lng: number }
+}
 
 export async function mockSupabase(page: Page, options: Options = {}) {
   const calls: {
@@ -32,7 +37,13 @@ export async function mockSupabase(page: Page, options: Options = {}) {
     query: string
     body: Record<string, unknown> | null
   }[] = []
-  let profile = { display_name: 'Asha', home_locality_text: 'Jayanagar' }
+  let profile = {
+    display_name: 'Asha',
+    home_locality_text: 'Jayanagar',
+    home_place_ref: options.home ? 'p1' : null,
+    home_lat: options.home?.lat ?? null,
+    home_lng: options.home?.lng ?? null,
+  }
 
   await page.route('http://supabase.test/**', async (route: Route) => {
     const request = route.request()
@@ -69,6 +80,9 @@ export async function mockSupabase(page: Page, options: Options = {}) {
           return json({ id: user.id })
         }
         return json(profile)
+      case '/rest/v1/rpc/issues_in_bounds':
+      case '/rest/v1/rpc/issues_nearby':
+        return json(options.issues ?? [])
       case '/rest/v1/user_roles':
         return json([])
       default:

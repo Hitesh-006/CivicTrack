@@ -61,7 +61,7 @@ export function ProfilePage() {
             label="Home locality"
             name="localityText"
             defaultValue={profile.data.home_locality_text ?? ''}
-            hint="Neighbourhood and city only. Not yet matched to a verified locality."
+            hint="Neighbourhood and city only. To set a place from search results, use the map page."
             error={errors.localityText}
           />
           {save.isSuccess && <Notice tone="success">Profile saved.</Notice>}

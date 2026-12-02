@@ -13,6 +13,7 @@ export default defineConfig({
     env: {
       VITE_SUPABASE_URL: 'http://supabase.test',
       VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_e2e',
+      VITE_GEOAPIFY_API_KEY: 'e2e-geoapify-key',
     },
   },
 })

@@ -14,6 +14,12 @@ No separate backend server unless a custom ML model later requires one.
 - `supabase/tests` — permission tests on an in-process Postgres (PGlite) with PostGIS
 - `e2e` — Playwright browser tests
 
+## Map
+
+Leaflet (through react-leaflet) loads on the map page only. Place search uses Geoapify autocomplete
+through TanStack Query (delay, minimum length, cache). Issues for the visible window come from the
+`issues_in_bounds` database function, so filtering and distance maths happen in PostGIS.
+
 ## Decisions
 
 - Supabase client is `null` until environment variables validate, so setup errors are visible.

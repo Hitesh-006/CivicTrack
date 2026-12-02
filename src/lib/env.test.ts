@@ -28,6 +28,16 @@ describe('parseEnv', () => {
     expect(result.ok ? [] : result.errors).toHaveLength(2)
   })
 
+  it('treats the map key as optional', () => {
+    const source = { VITE_SUPABASE_URL: url, VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test' }
+    const without = parseEnv(source)
+    expect(without.ok && without.geoapifyKey).toBe(null)
+    const blank = parseEnv({ ...source, VITE_GEOAPIFY_API_KEY: '  ' })
+    expect(blank.ok && blank.geoapifyKey).toBe(null)
+    const given = parseEnv({ ...source, VITE_GEOAPIFY_API_KEY: ' abc ' })
+    expect(given.ok && given.geoapifyKey).toBe('abc')
+  })
+
   it('rejects a malformed URL', () => {
     expect(
       parseEnv({ VITE_SUPABASE_URL: 'nope', VITE_SUPABASE_PUBLISHABLE_KEY: 'k' }).ok,

@@ -22,10 +22,16 @@ const schema = z.object({
     .string({ error: 'VITE_SUPABASE_PUBLISHABLE_KEY is missing' })
     .min(1, 'VITE_SUPABASE_PUBLISHABLE_KEY is empty')
     .refine((key) => !isSecretKey(key), 'A secret/service-role key must never be used here'),
+  // Optional: without it the map and place search show a setup message.
+  VITE_GEOAPIFY_API_KEY: z
+    .string()
+    .trim()
+    .optional()
+    .transform((key) => key || null),
 })
 
 export type EnvResult =
-  | { ok: true; url: string; key: string }
+  | { ok: true; url: string; key: string; geoapifyKey: string | null }
   | { ok: false; errors: string[] }
 
 export function parseEnv(source: Record<string, unknown>): EnvResult {
@@ -37,5 +43,6 @@ export function parseEnv(source: Record<string, unknown>): EnvResult {
     ok: true,
     url: result.data.VITE_SUPABASE_URL,
     key: result.data.VITE_SUPABASE_PUBLISHABLE_KEY,
+    geoapifyKey: result.data.VITE_GEOAPIFY_API_KEY,
   }
 }

@@ -2,7 +2,7 @@
 
 From reporting civic problems to understanding neighbourhood health.
 
-**Status:** Phase 3 (main interface). Landing page, app shell and navigation are built; most sections are placeholders. See IMPLEMENTATION_PROGRESS.md.
+**Status:** Phase 4 (locality search and map). Accounts, landing page, place search and the issue map work; issue reporting is not built yet, so the map has no issues until some are added by hand. See IMPLEMENTATION_PROGRESS.md.
 
 ## Run locally
 
@@ -46,6 +46,25 @@ Review the diff (it edits `src/index.css`), then run `npm run check`.
 Do not edit a migration after it has been pushed; add a new one.
 If PostGIS was already enabled outside the `extensions` schema, the first migration fails:
 disable it under Database > Extensions (only if nothing uses it) and push again.
+
+## Map and place search (Geoapify)
+
+1. Create a free account at geoapify.com, make a project and copy its API key.
+2. Put it in `.env.local` as `VITE_GEOAPIFY_API_KEY=...` and restart `npm run dev`.
+3. In the Geoapify dashboard, restrict the key to your site's allowed origins
+   (`http://localhost:5173` for now; add your deployed address later).
+   Anyone using the site can see this key, so the restriction is what protects your free quota.
+
+The free plan gives about 3,000 credits a day. Search waits for a pause in typing, needs 3 letters
+and caches results to save them. Map tiles are loaded from Geoapify with the required attribution.
+
+## Trying the map with sample data
+
+No issues exist until Phase 5. To see markers, add approved test issues in the Supabase SQL Editor
+(delete them afterwards):
+
+    insert into public.issues (category, title, location, severity, status)
+    values ('pothole', 'Test pothole near Jayanagar', st_setsrid(st_makepoint(77.593, 12.925), 4326)::geography, 3, 'APPROVED');
 
 ## Authentication settings (Supabase dashboard)
 

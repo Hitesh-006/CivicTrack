@@ -3,11 +3,12 @@ import { Link } from 'react-router'
 import { Notice } from '@/components/Notice'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/context'
+import { fetchIssuesNearby } from '@/features/issues/api'
+import { categoryLabels, formatDistance, statusLabels } from '@/features/issues/categories'
 import { getProfile } from '@/features/profile/api'
+import { HOME_RADIUS_M } from '@/lib/config'
 
 const sections = [
-  ['Active verified issues', 'Appear once issue reporting and moderation exist.', 5],
-  ['Recently reported issues', 'Appear once issue reporting and moderation exist.', 5],
   ['Resolved issues', 'Appear once repair verification exists.', 8],
   ['Recurring issues', 'Appear once infrastructure memory exists.', 8],
   ['Civic Health Index', 'Needs verified issues and resident surveys.', 9],
@@ -21,6 +22,14 @@ export function DashboardPage() {
     queryKey: ['profile', userId],
     queryFn: () => getProfile(userId),
     enabled: userId !== '',
+  })
+
+  const lat = profile.data?.home_lat ?? null
+  const lng = profile.data?.home_lng ?? null
+  const nearby = useQuery({
+    queryKey: ['issues', 'nearby', lat, lng],
+    queryFn: () => fetchIssuesNearby(lat!, lng!, HOME_RADIUS_M),
+    enabled: lat !== null && lng !== null,
   })
 
   return (
@@ -59,6 +68,37 @@ export function DashboardPage() {
           Explore the map
         </Link>
       </div>
+
+      <section className="mt-10" aria-labelledby="nearby-heading">
+        <h2 id="nearby-heading" className="text-xl font-semibold">
+          Nearby verified issues
+        </h2>
+        {lat === null ? (
+          <p className="mt-2 text-muted-foreground">
+            Choose your home locality on the <Link className="underline" to="/explore">map</Link> to see verified issues
+            within {HOME_RADIUS_M / 1000} km.
+          </p>
+        ) : nearby.isPending ? (
+          <p role="status" className="mt-2 text-muted-foreground">Loading nearby issues…</p>
+        ) : nearby.isError ? (
+          <div className="mt-2"><Notice tone="error">Could not load nearby issues.</Notice></div>
+        ) : nearby.data.length === 0 ? (
+          <p className="mt-2 text-muted-foreground">
+            No verified issues within {HOME_RADIUS_M / 1000} km of your home locality yet.
+          </p>
+        ) : (
+          <ul className="mt-3 divide-y rounded-md border bg-card">
+            {nearby.data.map((issue) => (
+              <li key={issue.id} className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:justify-between">
+                <span className="font-medium">{issue.title}</span>
+                <span className="text-sm text-muted-foreground">
+                  {categoryLabels[issue.category]}, {statusLabels[issue.status]}, {formatDistance(issue.distance_m)} away
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <section className="mt-10" aria-labelledby="hood-heading">
         <h2 id="hood-heading" className="text-xl font-semibold">
