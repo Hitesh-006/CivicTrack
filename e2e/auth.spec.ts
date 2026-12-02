@@ -1,82 +1,5 @@
-import { expect, test, type Page, type Route } from '@playwright/test'
-
-// These tests exercise the app against a MOCKED Supabase. Database permissions are
-// tested in supabase/tests; real email delivery is checked by hand (see README).
-
-const user = {
-  id: '00000000-0000-0000-0000-00000000000a',
-  aud: 'authenticated',
-  role: 'authenticated',
-  email: 'asha@example.com',
-  app_metadata: {},
-  user_metadata: {},
-  created_at: '2026-01-01T00:00:00Z',
-}
-const part = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url')
-const expires = Math.floor(Date.now() / 1000) + 3600
-const session = {
-  access_token: `${part({ alg: 'HS256' })}.${part({ sub: user.id, exp: expires })}.sig`,
-  refresh_token: 'refresh',
-  token_type: 'bearer',
-  expires_in: 3600,
-  expires_at: expires,
-  user,
-}
-
-type Options = { loginError?: string; logoutFails?: boolean }
-
-async function mockSupabase(page: Page, options: Options = {}) {
-  const calls: {
-    method: string
-    path: string
-    query: string
-    body: Record<string, unknown> | null
-  }[] = []
-  let profile = { display_name: 'Asha', home_locality_text: 'Jayanagar' }
-
-  await page.route('http://supabase.test/**', async (route: Route) => {
-    const request = route.request()
-    const url = new URL(request.url())
-    const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }
-    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers })
-
-    const body = request.postDataJSON() as Record<string, unknown> | null
-    calls.push({ method: request.method(), path: url.pathname, query: url.search, body })
-    const json = (data: unknown, status = 200) => route.fulfill({ status, headers, json: data })
-
-    switch (url.pathname) {
-      case '/auth/v1/token':
-        if (options.loginError) {
-          return route.fulfill({
-            status: 400,
-            headers: { ...headers, 'x-supabase-api-version': '2024-01-01', 'access-control-expose-headers': 'x-supabase-api-version' },
-            json: { code: options.loginError, message: 'server text' },
-          })
-        }
-        return json(session)
-      case '/auth/v1/signup':
-        return json(user)
-      case '/auth/v1/user':
-        return json(user)
-      case '/auth/v1/logout':
-        return json({}, options.logoutFails ? 500 : 200)
-      case '/auth/v1/recover':
-      case '/auth/v1/resend':
-        return json({})
-      case '/rest/v1/profiles':
-        if (request.method() === 'PATCH') {
-          profile = { ...profile, ...body }
-          return json({ id: user.id })
-        }
-        return json(profile)
-      case '/rest/v1/user_roles':
-        return json([])
-      default:
-        return json({}, 404)
-    }
-  })
-  return calls
-}
+import { expect, test, type Page } from '@playwright/test'
+import { mockSupabase, user } from './support.ts'
 
 async function logIn(page: Page) {
   await page.getByLabel('Email').fill(user.email)
@@ -97,6 +20,7 @@ test('session survives a reload, profile saves, and logout ends it', async ({ pa
   const calls = await mockSupabase(page)
   await page.goto('/login')
   await logIn(page)
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Profile' }).click()
   await page.getByLabel('Display name').fill('  Asha R  ')
   await page.getByRole('button', { name: 'Save changes' }).click()
   await expect(page.getByText('Profile saved.')).toBeVisible()
@@ -186,7 +110,7 @@ test('an ordinary login cannot use the reset form', async ({ page }) => {
   await mockSupabase(page)
   await page.goto('/login')
   await logIn(page)
-  await expect(page).toHaveURL(/\/profile$/)
+  await expect(page).toHaveURL(/\/dashboard$/)
   await page.goto('/reset-password')
   await expect(page.getByRole('alert')).toContainText('invalid or expired')
 })
@@ -211,7 +135,7 @@ test('reset and confirmation pages reject a visit without a valid link', async (
 test('pages fit a phone screen', async ({ page }) => {
   await mockSupabase(page)
   await page.setViewportSize({ width: 320, height: 700 })
-  for (const path of ['/', '/register', '/login', '/forgot-password']) {
+  for (const path of ['/', '/register', '/login', '/forgot-password', '/explore']) {
     await page.goto(path)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)

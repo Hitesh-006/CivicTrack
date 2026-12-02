@@ -6,7 +6,7 @@ import { useAuth } from '@/features/auth/context'
 export function AuthCallbackPage() {
   const { loading, session } = useAuth()
 
-  if (session) return <Navigate to="/profile" replace />
+  if (session) return <Navigate to="/dashboard" replace />
 
   return (
     <PageShell title="Email confirmation">

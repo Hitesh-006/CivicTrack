@@ -15,7 +15,7 @@ export function RegisterPage() {
   const register = useMutation({ mutationFn: signUp })
   const { errors, onSubmit } = useZodForm(registerSchema, (values) => register.mutate(values))
 
-  if (session) return <Navigate to="/profile" replace />
+  if (session) return <Navigate to="/dashboard" replace />
 
   if (register.isSuccess && !register.data.signedIn) {
     return (

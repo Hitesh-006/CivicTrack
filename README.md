@@ -2,7 +2,7 @@
 
 From reporting civic problems to understanding neighbourhood health.
 
-**Status:** Phase 2 (accounts and database). See IMPLEMENTATION_PROGRESS.md.
+**Status:** Phase 3 (main interface). Landing page, app shell and navigation are built; most sections are placeholders. See IMPLEMENTATION_PROGRESS.md.
 
 ## Run locally
 

@@ -18,7 +18,18 @@
 - [x] Migration applied to the hosted project
 - [x] Email flows checked against the hosted project
 
-## Phases 3–12
+## Phase 3 — Main UI (awaiting your review)
+
+- [x] Design system: deep-green theme, Public Sans font (self-hosted)
+- [x] Landing page (no invented statistics; the road history is labelled as an example)
+- [x] Public layout and signed-in app shell with phone menu
+- [x] Dashboard using real profile data; other sections show honest empty states
+- [x] Placeholder pages for unbuilt sections, each naming its phase
+- [x] Route-level code splitting and vendor chunks (no bundle-size warning)
+- [x] Browser tests at 320, 375, 768 and 1280 px; automated accessibility scan (axe)
+- [ ] Your visual review on a real phone
+
+## Phases 4–12
 
 Not started.
 
@@ -27,4 +38,5 @@ Not started.
 - Locality is free text until Phase 4; ward selection is not offered.
 - Trust levels are not implemented.
 - Browser tests mock Supabase.
-- The JavaScript bundle is over 500 kB; code splitting is planned for Phase 3.
+- Automated accessibility scans do not replace testing with a screen reader and keyboard.
+- Dark mode is not styled.

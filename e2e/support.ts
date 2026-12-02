@@ -1,0 +1,80 @@
+import type { Page, Route } from '@playwright/test'
+
+// These tests exercise the app against a MOCKED Supabase. Database permissions are
+// tested in supabase/tests; real email delivery is checked by hand (see README).
+
+export const user = {
+  id: '00000000-0000-0000-0000-00000000000a',
+  aud: 'authenticated',
+  role: 'authenticated',
+  email: 'asha@example.com',
+  app_metadata: {},
+  user_metadata: {},
+  created_at: '2026-01-01T00:00:00Z',
+}
+export const part = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url')
+export const expires = Math.floor(Date.now() / 1000) + 3600
+export const session = {
+  access_token: `${part({ alg: 'HS256' })}.${part({ sub: user.id, exp: expires })}.sig`,
+  refresh_token: 'refresh',
+  token_type: 'bearer',
+  expires_in: 3600,
+  expires_at: expires,
+  user,
+}
+
+export type Options = { loginError?: string; logoutFails?: boolean }
+
+export async function mockSupabase(page: Page, options: Options = {}) {
+  const calls: {
+    method: string
+    path: string
+    query: string
+    body: Record<string, unknown> | null
+  }[] = []
+  let profile = { display_name: 'Asha', home_locality_text: 'Jayanagar' }
+
+  await page.route('http://supabase.test/**', async (route: Route) => {
+    const request = route.request()
+    const url = new URL(request.url())
+    const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers })
+
+    const body = request.postDataJSON() as Record<string, unknown> | null
+    calls.push({ method: request.method(), path: url.pathname, query: url.search, body })
+    const json = (data: unknown, status = 200) => route.fulfill({ status, headers, json: data })
+
+    switch (url.pathname) {
+      case '/auth/v1/token':
+        if (options.loginError) {
+          return route.fulfill({
+            status: 400,
+            headers: { ...headers, 'x-supabase-api-version': '2024-01-01', 'access-control-expose-headers': 'x-supabase-api-version' },
+            json: { code: options.loginError, message: 'server text' },
+          })
+        }
+        return json(session)
+      case '/auth/v1/signup':
+        return json(user)
+      case '/auth/v1/user':
+        return json(user)
+      case '/auth/v1/logout':
+        return json({}, options.logoutFails ? 500 : 200)
+      case '/auth/v1/recover':
+      case '/auth/v1/resend':
+        return json({})
+      case '/rest/v1/profiles':
+        if (request.method() === 'PATCH') {
+          profile = { ...profile, ...body }
+          return json({ id: user.id })
+        }
+        return json(profile)
+      case '/rest/v1/user_roles':
+        return json([])
+      default:
+        return json({}, 404)
+    }
+  })
+  return calls
+}
+

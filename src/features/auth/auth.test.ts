@@ -36,7 +36,7 @@ describe('safeRedirect', () => {
 
   it.each(['https://evil.test', '//evil.test', '/\\evil.test', 42, undefined])(
     'refuses %s',
-    (from) => expect(safeRedirect(from)).toBe('/profile'),
+    (from) => expect(safeRedirect(from)).toBe('/dashboard'),
   )
 })
 

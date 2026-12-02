@@ -13,6 +13,19 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react(), tailwindcss()],
+    build: {
+      rolldownOptions: {
+        output: {
+          // Libraries change rarely, so browsers can keep them cached between releases.
+          codeSplitting: {
+            groups: [
+              { name: 'supabase', test: /node_modules[\\/]@supabase/ },
+              { name: 'react', test: /node_modules[\\/](react|react-dom|react-router|scheduler)[\\/]/ },
+            ],
+          },
+        },
+      },
+    },
     resolve: {
       alias: { '@': path.resolve(import.meta.dirname, './src') },
     },

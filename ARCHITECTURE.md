@@ -5,7 +5,7 @@ No separate backend server unless a custom ML model later requires one.
 
 ## Folders
 
-- `src/app` — routing and app-wide setup
+- `src/app` — routing, public layout, signed-in shell and navigation list
 - `src/pages` — one component per route
 - `src/features` — feature modules (auth, issues, map, ...); database calls live here, not in UI
 - `src/components` — shared UI
