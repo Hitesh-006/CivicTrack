@@ -29,15 +29,15 @@
 - [x] Browser tests at 320, 375, 768 and 1280 px; automated accessibility scan (axe)
 - [x] Your visual review on a real phone
 
-## Phase 4 — Locality search and maps (awaiting live verification)
+## Phase 4 — Locality search and maps (complete)
 
 - [x] Migration: home place on profiles, issues table (approved issues only are public), bounds and nearby queries
 - [x] Geoapify place search (delayed, cached, validated) and map tiles with attribution
 - [x] Leaflet map with issue markers, category and severity filters, detail panel and an accessible list of issues in view
 - [x] Save a searched place as your home locality; dashboard shows real nearby issues
 - [x] Database, unit and browser tests
-- [ ] Migration applied to the hosted project
-- [ ] Search and map checked with your real Geoapify key
+- [x] Migration applied to the hosted project
+- [x] Search and map checked with your real Geoapify key
 
 ## Phases 5–12
 

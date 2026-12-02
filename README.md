@@ -40,8 +40,8 @@ Review the diff (it edits `src/index.css`), then run `npm run check`.
     npx supabase init                 # once; creates supabase/config.toml (commit it)
     npx supabase login
     npx supabase link --project-ref <your-project-ref>
-    npx supabase db push --dry-run    # shows what will be applied
-    npx supabase db push
+    npx supabase@3.4.0 db push --remote --dry-run    # shows what will be applied
+    npx supabase@3.4.0 db push --remote
 
 Do not edit a migration after it has been pushed; add a new one.
 If PostGIS was already enabled outside the `extensions` schema, the first migration fails:
