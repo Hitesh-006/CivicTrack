@@ -200,12 +200,12 @@
     "welcomeBare": "Welcome",
     "loadingProfile": "Loading your profile…",
     "profileError": "Could not load your profile.",
-    "homeLocality": "Home locality: {{place}}. It is not yet matched to a verified locality.",
+    "homeLocality": "Your area: {{place}}",
     "noHome": "You haven’t set a home locality.",
     "addInProfile": "Add one in your profile.",
     "reportIssue": "Report an issue",
     "exploreMap": "Explore the map",
-    "nearbyTitle": "Nearby verified issues",
+    "nearbyTitle": "Issues near you",
     "nearbyPrompt": "Choose your home locality on the <maplink>map</maplink> to see verified issues within {{km}} km.",
     "nearbyLoading": "Loading nearby issues…",
     "nearbyError": "Could not load nearby issues.",
@@ -216,26 +216,10 @@
     "mineError": "Could not load your reports.",
     "mineEmpty": "You haven’t sent any reports yet.",
     "seeAll": "See all {{count}} of your reports",
-    "hoodTitle": "Your neighbourhood",
-    "hoodNote": "Nothing is shown here until real data exists. These sections fill in as each feature is built.",
-    "phase": "Phase {{n}}.",
-    "sec": {
-      "resolved": {
-        "title": "Resolved issues",
-        "note": "Appear once repair verification exists."
-      },
-      "recurring": {
-        "title": "Recurring issues",
-        "note": "Appear once infrastructure memory exists."
-      },
-      "chi": {
-        "title": "Civic Health Index",
-        "note": "Needs verified issues and resident surveys."
-      },
-      "surveys": {
-        "title": "Surveys",
-        "note": "Monthly neighbourhood surveys are planned."
-      }
+    "stat": {
+      "total": "Reports sent",
+      "pending": "Waiting for review",
+      "live": "Visible on the map"
     }
   },
   "explore": {

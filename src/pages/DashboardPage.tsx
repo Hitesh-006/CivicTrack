@@ -1,21 +1,16 @@
 import { useQuery } from '@tanstack/react-query'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
+import { MapPinned, PlusCircle } from 'lucide-react'
 import { Notice } from '@/components/Notice'
-import { Button, buttonVariants } from '@/components/ui/button'
+import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/context'
 import { fetchIssuesNearby } from '@/features/issues/api'
+import { CategoryDisc, StatusChip } from '@/features/issues/IssueBadges'
 import { formatDistance } from '@/features/issues/categories'
 import { getProfile } from '@/features/profile/api'
 import { fetchMyIssues } from '@/features/reports/api'
 import { HOME_RADIUS_M } from '@/lib/config'
-
-const sections = [
-  ['resolved', 8],
-  ['recurring', 8],
-  ['chi', 9],
-  ['surveys', 9],
-] as const
 
 export function DashboardPage() {
   const { t } = useTranslation()
@@ -38,7 +33,7 @@ export function DashboardPage() {
 
   return (
     <main id="main" className="m-rise mx-auto w-full max-w-4xl px-4 py-8 sm:px-6">
-      <h1 className="text-3xl font-bold tracking-tight">
+      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
         {profile.data ? t('dashboard.welcome', { name: profile.data.display_name }) : t('dashboard.welcomeBare')}
       </h1>
       {profile.isPending && <p role="status" className="mt-2 text-muted-foreground">{t('dashboard.loadingProfile')}</p>}
@@ -62,14 +57,31 @@ export function DashboardPage() {
         </p>
       )}
 
-      <div className="mt-6 flex flex-wrap gap-3">
-        <Link className={buttonVariants()} to="/report">
-          {t('dashboard.reportIssue')}
+      <div className="mt-6 grid gap-4 sm:grid-cols-2">
+        <Link to="/report" className="lift flex items-center gap-4 rounded-2xl bg-primary p-5 text-primary-foreground shadow-sm">
+          <PlusCircle aria-hidden size={32} />
+          <span className="text-lg font-semibold">{t('dashboard.reportIssue')}</span>
         </Link>
-        <Link className={buttonVariants({ variant: 'outline' })} to="/explore">
-          {t('dashboard.exploreMap')}
+        <Link to="/explore" className="lift flex items-center gap-4 rounded-2xl border bg-card p-5 shadow-sm">
+          <MapPinned aria-hidden size={32} className="text-primary" />
+          <span className="text-lg font-semibold">{t('dashboard.exploreMap')}</span>
         </Link>
       </div>
+
+      {mine.data && mine.data.length > 0 && (
+        <dl className="mt-4 grid grid-cols-3 gap-3 text-center">
+          {[
+            ['dashboard.stat.total', mine.data.length],
+            ['dashboard.stat.pending', mine.data.filter((r) => r.status === 'PENDING_REVIEW').length],
+            ['dashboard.stat.live', mine.data.filter((r) => r.status !== 'PENDING_REVIEW' && r.status !== 'REJECTED').length],
+          ].map(([key, value]) => (
+            <div key={key} className="rounded-2xl border bg-card px-2 py-3">
+              <dd className="text-2xl font-bold">{value}</dd>
+              <dt className="text-xs text-muted-foreground sm:text-sm">{t(key as string)}</dt>
+            </div>
+          ))}
+        </dl>
+      )}
 
       <section className="mt-10" aria-labelledby="nearby-heading">
         <h2 id="nearby-heading" className="text-xl font-semibold">
@@ -90,17 +102,20 @@ export function DashboardPage() {
         ) : nearby.data.length === 0 ? (
           <p className="mt-2 text-muted-foreground">{t('dashboard.nearbyEmpty', { km })}</p>
         ) : (
-          <ul className="mt-3 divide-y rounded-md border bg-card">
+          <ul className="mt-3 space-y-2">
             {nearby.data.map((issue) => (
-              <li key={issue.id} className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:justify-between">
-                <span className="font-medium">{issue.title}</span>
-                <span className="text-sm text-muted-foreground">
-                  {t('dashboard.nearbyItem', {
-                    category: t(`category.${issue.category}`),
-                    status: t(`status.${issue.status}`),
-                    distance: formatDistance(issue.distance_m, { m: t('common.mUnit'), km: t('common.kmUnit') }),
-                  })}
-                </span>
+              <li key={issue.id} className="flex items-center gap-3 rounded-xl border bg-card px-3 py-2.5">
+                <CategoryDisc category={issue.category} severity={issue.severity} size={36} />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-medium">{issue.title}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {t('dashboard.nearbyItem', {
+                      category: t(`category.${issue.category}`),
+                      status: t(`status.${issue.status}`),
+                      distance: formatDistance(issue.distance_m, { m: t('common.mUnit'), km: t('common.kmUnit') }),
+                    })}
+                  </p>
+                </div>
               </li>
             ))}
           </ul>
@@ -119,11 +134,12 @@ export function DashboardPage() {
           <p className="mt-2 text-muted-foreground">{t('dashboard.mineEmpty')}</p>
         ) : (
           <>
-            <ul className="mt-3 divide-y rounded-md border bg-card">
+            <ul className="mt-3 space-y-2">
               {mine.data.slice(0, 3).map((report) => (
-                <li key={report.id} className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:justify-between">
-                  <span className="font-medium">{report.title}</span>
-                  <span className="text-sm text-muted-foreground">{t(`status.${report.status}`)}</span>
+                <li key={report.id} className="flex items-center gap-3 rounded-xl border bg-card px-3 py-2.5">
+                  <CategoryDisc category={report.category} severity={report.severity} size={36} />
+                  <span className="min-w-0 flex-1 truncate font-medium">{report.title}</span>
+                  <StatusChip status={report.status} className="shrink-0" />
                 </li>
               ))}
             </ul>
@@ -132,23 +148,6 @@ export function DashboardPage() {
             </p>
           </>
         )}
-      </section>
-
-      <section className="mt-10" aria-labelledby="hood-heading">
-        <h2 id="hood-heading" className="text-xl font-semibold">
-          {t('dashboard.hoodTitle')}
-        </h2>
-        <p className="mt-1 text-sm text-muted-foreground">{t('dashboard.hoodNote')}</p>
-        <ul className="mt-4 divide-y rounded-md border bg-card">
-          {sections.map(([id, phase]) => (
-            <li key={id} className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-baseline sm:justify-between">
-              <span className="font-medium">{t(`dashboard.sec.${id}.title`)}</span>
-              <span className="text-sm text-muted-foreground">
-                {t(`dashboard.sec.${id}.note`)} {t('dashboard.phase', { n: phase })}
-              </span>
-            </li>
-          ))}
-        </ul>
       </section>
     </main>
   )

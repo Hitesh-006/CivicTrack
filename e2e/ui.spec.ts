@@ -46,12 +46,15 @@ test.describe('signed-in app', () => {
     await expect(page).toHaveURL(/\/login$/)
   })
 
-  test('dashboard shows the profile and honest empty sections', async ({ page }) => {
+  test('dashboard shows the profile and no placeholder sections', async ({ page }) => {
     await mockSupabase(page)
     await logIn(page)
     await expect(page.getByRole('heading', { name: 'Welcome, Asha' })).toBeVisible()
-    await expect(page.getByText('Home locality: Jayanagar')).toBeVisible()
-    await expect(page.getByText('Nothing is shown here until real data exists.')).toBeVisible()
+    await expect(page.getByText('Your area: Jayanagar')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Issues near you' })).toBeVisible()
+    // Features that do not exist yet are not shown as empty boxes.
+    await expect(page.getByText('Civic Health Index')).toHaveCount(0)
+    await expect(page.getByText('Phase 9')).toHaveCount(0)
   })
 
   test('every menu item opens a real page', async ({ page }) => {
