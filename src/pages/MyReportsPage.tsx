@@ -73,6 +73,12 @@ export function MyReportsPage() {
                 <StatusChip status={report.status} className="shrink-0" />
               </div>
               <p className="mt-3 text-sm">{t(`statusNote.${report.status}`)}</p>
+              {report.moderation_note && (
+                <p className="mt-2 rounded-lg bg-secondary p-3 text-sm">
+                  <span className="font-medium">{t('myReports.noteLabel')}</span> {report.moderation_note}
+                </p>
+              )}
+              {report.duplicate_of && <p className="mt-2 text-sm">{t('myReports.duplicate')}</p>}
               {report.place_label && <p className="mt-1 text-sm">{t('myReports.landmark', { place: report.place_label })}</p>}
               {report.description && <p className="mt-2 whitespace-pre-line text-sm">{report.description}</p>}
               <p className="mt-2 text-sm text-muted-foreground">

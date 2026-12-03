@@ -141,6 +141,7 @@ describe('role escalation', () => {
     expect(rows).toEqual([
       { proname: 'has_role' },
       { proname: 'is_attached_image' },
+      { proname: 'is_moderator' },
       { proname: 'is_public_issue_image' },
       { proname: 'user_upload_count' },
     ])
@@ -591,6 +592,157 @@ describe('issue reporting', () => {
     expect(rows).toEqual([
       { proname: 'my_issues', anon: false, auth: true },
       { proname: 'submit_issue', anon: false, auth: true },
+    ])
+  })
+})
+
+describe('moderation', () => {
+  const R = '00000000-0000-0000-0000-000000000401' // reporter
+  const M = '00000000-0000-0000-0000-000000000402' // moderator
+  const O = '00000000-0000-0000-0000-000000000403' // ordinary user
+  const photo = '00000000-0000-4000-9000-000000000401/00000000-0000-4000-8000-000000000001.jpg'
+
+  // Through submit_issue when photos matter; otherwise inserted directly, so the daily limit does not interfere.
+  const submit = async (title: string, lat = 12.95, lng = 77.6, extra = '') => {
+    if (extra.includes('p_image_paths')) {
+      const { rows } = await as(
+        R,
+        `select public.submit_issue(p_category => 'pothole', p_title => '${title}', p_description => null,
+          p_lat => ${lat}, p_lng => ${lng}${extra}) as id`,
+      )
+      return rows[0]?.id as string
+    }
+    const severity = /p_severity => (\d)/.exec(extra)?.[1] ?? null
+    const { rows } = await db.query<{ id: string }>(
+      `insert into public.issues (category, title, location, severity, reporter_id)
+       values ('pothole', $1, extensions.st_point($3, $2)::extensions.geography, $4, $5) returning id`,
+      [title, lat, lng, severity, R],
+    )
+    return rows[0]!.id
+  }
+  const decide = (user: string, id: string, args: string) =>
+    as(user, `select public.moderate_issue(p_issue => '${id}', ${args}) as status`)
+
+  beforeAll(async () => {
+    await addUser(R, { display_name: 'Ravi' })
+    await addUser(M, { display_name: 'Meera' })
+    await addUser(O, {})
+    await db.query(`insert into public.user_roles (user_id, role) values ($1, 'moderator')`, [M])
+  })
+
+  it('shows the queue only to moderators and admins', async () => {
+    await submit('Pothole by the temple')
+    for (const user of [R, O]) {
+      await expect(as(user, 'select * from moderation_queue()')).rejects.toThrow(/forbidden/)
+      await expect(as(user, 'select * from moderation_history()')).rejects.toThrow(/forbidden/)
+    }
+    await expect(as(null, 'select * from moderation_queue()')).rejects.toThrow(/permission denied/)
+    const mod = await as(M, `select title, reporter_name, place_label from moderation_queue() where title = 'Pothole by the temple'`)
+    expect(mod.rows).toEqual([{ title: 'Pothole by the temple', reporter_name: 'Ravi', place_label: null }])
+    const admin = await as(ADMIN, `select count(*)::int as n from moderation_queue() where title = 'Pothole by the temple'`)
+    expect(admin.rows).toEqual([{ n: 1 }])
+  })
+
+  it('puts reports rated 4 or 5 at the front of the queue', async () => {
+    await submit('Minor crack early', 12.95, 77.6, ', p_severity => 1::smallint')
+    await submit('Open manhole later', 12.95, 77.6, ', p_severity => 5::smallint')
+    const { rows } = await as(M, `select title from moderation_queue() where title in ('Minor crack early', 'Open manhole later')`)
+    expect(rows.map((r) => r.title)).toEqual(['Open manhole later', 'Minor crack early'])
+  })
+
+  it('lets a moderator see the photos of a pending report, but not ordinary users', async () => {
+    await as(R, `insert into storage.objects (bucket_id, name) values ('issue-images', '${photo}')`)
+    await submit('Pothole with photo', 12.95, 77.6, `, p_image_paths => array['${photo}']`)
+    const read = (user: string) => as(user, `select name from storage.objects where name = '${photo}'`)
+    expect((await read(M)).rows).toHaveLength(1)
+    expect((await read(O)).rows).toEqual([])
+  })
+
+  it('approves a report, applies corrections, publishes it and logs the decision', async () => {
+    const id = await submit('Pothole to approve')
+    const res = await decide(M, id, `p_decision => 'approve', p_category => 'damaged_road', p_severity => 3::smallint`)
+    expect(res.rows).toEqual([{ status: 'APPROVED' }])
+    const stored = await db.query('select status, category, severity, reviewed_by from public.issues where id = $1', [id])
+    expect(stored.rows).toEqual([{ status: 'APPROVED', category: 'damaged_road', severity: 3, reviewed_by: M }])
+    expect((await as(null, `select id from issues where id = '${id}'`)).rows).toHaveLength(1)
+    const log = await db.query(`select actor_id, target_user_id from audit_logs where action = 'issue_approved' and details->>'issue_id' = $1`, [id])
+    expect(log.rows).toEqual([{ actor_id: M, target_user_id: R }])
+  })
+
+  it('requires a reason to reject, and shows it only to the reporter', async () => {
+    const id = await submit('Pothole to reject')
+    await expect(decide(M, id, `p_decision => 'reject'`)).rejects.toThrow(/reason_required/)
+    await expect(decide(M, id, `p_decision => 'reject', p_note => '  '`)).rejects.toThrow(/reason_required/)
+    await expect(decide(M, id, `p_decision => 'reject', p_note => 'x'`)).rejects.toThrow(/invalid_input/)
+    await decide(M, id, `p_decision => 'reject', p_note => 'Photo does not show the problem'`)
+    const mine = await as(R, `select status, moderation_note from my_issues() where id = '${id}'`)
+    expect(mine.rows).toEqual([{ status: 'REJECTED', moderation_note: 'Photo does not show the problem' }])
+    expect((await as(null, `select id from issues where id = '${id}'`)).rows).toEqual([])
+    await expect(as(O, `select moderation_note from issues`)).rejects.toThrow(/permission denied/)
+    await expect(as(null, `select reviewed_by from issues`)).rejects.toThrow(/permission denied/)
+  })
+
+  it('decides a report only once', async () => {
+    const id = await submit('Pothole decided once')
+    await decide(M, id, `p_decision => 'approve'`)
+    await expect(decide(ADMIN, id, `p_decision => 'reject', p_note => 'Changed my mind'`)).rejects.toThrow(/not_pending/)
+  })
+
+  it('does not let moderators judge their own reports', async () => {
+    const { rows } = await as(M, `select public.submit_issue('garbage', 'Bin overflowing again', null, 12.95, 77.6) as id`)
+    await expect(decide(M, rows[0]?.id as string, `p_decision => 'approve'`)).rejects.toThrow(/own_report/)
+  })
+
+  it('refuses decisions from users who are not moderators', async () => {
+    const id = await submit('Pothole for a stranger')
+    await expect(decide(O, id, `p_decision => 'approve'`)).rejects.toThrow(/forbidden/)
+    await expect(decide(R, id, `p_decision => 'approve'`)).rejects.toThrow(/forbidden/)
+    await expect(as(O, `update issues set status = 'APPROVED'`)).rejects.toThrow(/permission denied/)
+  })
+
+  it('rejects invalid input', async () => {
+    const id = await submit('Pothole invalid input')
+    await expect(decide(M, id, `p_decision => 'delete'`)).rejects.toThrow(/invalid_input/)
+    await expect(decide(M, id, `p_decision => null, p_note => 'Some reason'`)).rejects.toThrow(/invalid_input/)
+    await expect(decide(M, id, `p_decision => 'approve', p_severity => 9::smallint`)).rejects.toThrow(/invalid_input/)
+    await expect(decide(M, id, `p_decision => 'reject', p_note => 'Bad', p_severity => 2::smallint`)).rejects.toThrow(/invalid_input/)
+    await expect(decide(M, '00000000-0000-0000-0000-000000009999', `p_decision => 'approve'`)).rejects.toThrow(/not_found/)
+  })
+
+  it('suggests nearby public reports as duplicates and links a duplicate to its original', async () => {
+    const original = await submit('Original pothole on 5th Main', 13.1, 77.7)
+    await decide(M, original, `p_decision => 'approve'`)
+    const far = await submit('Far away pothole', 13.2, 77.7)
+    await decide(M, far, `p_decision => 'approve'`)
+    const copy = await submit('Same pothole again', 13.1003, 77.7)
+    const cands = await as(M, `select title, round(distance_m)::int as d from duplicate_candidates('${copy}')`)
+    expect(cands.rows).toEqual([{ title: 'Original pothole on 5th Main', d: 33 }])
+    await expect(as(O, `select * from duplicate_candidates('${copy}')`)).rejects.toThrow(/forbidden/)
+
+    await expect(decide(M, copy, `p_decision => 'reject', p_note => 'Duplicate', p_duplicate_of => '${far}'`)).rejects.toThrow(/invalid_duplicate/)
+    await expect(decide(M, copy, `p_decision => 'reject', p_note => 'Duplicate', p_duplicate_of => '${copy}'`)).rejects.toThrow(/invalid_duplicate/)
+    await decide(M, copy, `p_decision => 'reject', p_note => 'Already reported', p_duplicate_of => '${original}'`)
+    const mine = await as(R, `select duplicate_of from my_issues() where id = '${copy}'`)
+    expect(mine.rows).toEqual([{ duplicate_of: original }])
+  })
+
+  it('shows recent decisions to moderators', async () => {
+    const { rows } = await as(M, 'select title, reviewer_name from moderation_history() limit 1')
+    expect(rows).toEqual([{ title: 'Same pothole again', reviewer_name: 'Meera' }])
+  })
+
+  it('exposes the moderation functions to signed-in users only (they check the role inside)', async () => {
+    const { rows } = await db.query(`
+      select proname, has_function_privilege('anon', oid, 'execute') as anon,
+             has_function_privilege('authenticated', oid, 'execute') as auth
+      from pg_proc where pronamespace = 'public'::regnamespace
+        and proname in ('moderation_queue', 'moderation_history', 'duplicate_candidates', 'moderate_issue')
+      order by proname`)
+    expect(rows).toEqual([
+      { proname: 'duplicate_candidates', anon: false, auth: true },
+      { proname: 'moderate_issue', anon: false, auth: true },
+      { proname: 'moderation_history', anon: false, auth: true },
+      { proname: 'moderation_queue', anon: false, auth: true },
     ])
   })
 })

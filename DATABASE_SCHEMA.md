@@ -28,4 +28,8 @@ caller's rights, so Row Level Security still hides pending and rejected issues. 
 - `submit_issue(category, title, description, lat, lng, severity, place_label, image_paths)` is the only way to create a
   report. It checks every input, rate limits, and that each photo exists in the caller's folder and is unused.
 - `private.is_attached_image`, `is_public_issue_image` and `user_upload_count` are yes/no or count helpers for storage policies.
+- Phase 6 adds `issues.moderation_note`, `reviewed_at`, `reviewed_by` and `duplicate_of` (none granted to the API roles),
+  `private.is_moderator()`, a storage policy letting moderators read photos of attached reports, and the functions
+  `moderation_queue`, `moderation_history`, `duplicate_candidates` and `moderate_issue`. Decisions are logged in
+  `audit_logs` as `issue_approved` / `issue_rejected`.
 - Other planned tables are added in the phase that needs them.

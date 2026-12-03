@@ -12,6 +12,12 @@ No custom APIs. The app uses Supabase's client library:
 - RPC `submit_issue(p_category, p_title, p_description, p_lat, p_lng, p_severity, p_place_label, p_image_paths)`:
   signed-in only; returns the new report id. Errors: `invalid_input`, `invalid_image`, `rate_limit`, `too_many_pending`.
 - RPC `my_issues()`: signed-in only; the caller's own reports (newest first, at most 200) with `image_paths`.
+- RPC `my_issues()` also returns `moderation_note` and `duplicate_of`.
+- RPC `moderation_queue(p_limit)`, `moderation_history(p_limit)`, `duplicate_candidates(p_issue)`: moderators and admins
+  only (error `forbidden` otherwise).
+- RPC `moderate_issue(p_issue, p_decision 'approve'|'reject', p_note, p_category, p_severity, p_duplicate_of)`:
+  moderators and admins; returns the new status. Errors: `forbidden`, `not_found`, `not_pending`, `own_report`,
+  `reason_required`, `invalid_duplicate`, `invalid_input`.
 - Storage bucket `issue-images`: upload to `<random uuid>/<random uuid>.<webp|jpg|png>`; owners read through signed URLs.
 - Cloudflare Turnstile (external, optional): script loaded from challenges.cloudflare.com on sign-in pages only.
 - `GET /auth/v1/health` for the setup check.

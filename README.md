@@ -2,7 +2,7 @@
 
 From reporting civic problems to understanding neighbourhood health.
 
-**Status:** Phase 5 (issue reporting). Residents can report an issue with a map pin and photos; every report waits for moderator review, and moderation screens arrive in Phase 6, so until then the public map shows only issues approved by hand in the database. See IMPLEMENTATION_PROGRESS.md.
+**Status:** Phase 6 (moderation). Residents report issues with a map pin and photos; moderators review each report on the Moderation page before it appears on the public map. See IMPLEMENTATION_PROGRESS.md.
 
 ## Run locally
 
@@ -80,6 +80,13 @@ Run in the SQL Editor (never from the app). The change is written to `audit_logs
 
     insert into public.user_roles (user_id, role)
     select id, 'admin' from auth.users where email = 'you@example.com';
+
+Use `'moderator'` instead of `'admin'` for someone who should only review reports. After signing in
+again (or reloading), a **Moderation** link appears in the sidebar. Moderators cannot review their
+own reports, so test with a second account. To remove a role:
+
+    delete from public.user_roles
+    where role = 'moderator' and user_id = (select id from auth.users where email = 'them@example.com');
 
 ## Tests
 

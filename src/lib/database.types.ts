@@ -34,6 +34,46 @@ export type MyIssue = {
   lng: number
   created_at: string
   image_paths: string[]
+  moderation_note: string | null
+  duplicate_of: string | null
+}
+
+export type QueueItem = {
+  id: string
+  category: IssueCategory
+  title: string
+  description: string | null
+  severity: number | null
+  place_label: string | null
+  lat: number
+  lng: number
+  created_at: string
+  image_paths: string[]
+  reporter_name: string | null
+  reporter_approved: number
+  reporter_rejected: number
+}
+
+export type Decision = {
+  id: string
+  category: IssueCategory
+  title: string
+  status: IssueStatus
+  severity: number | null
+  moderation_note: string | null
+  duplicate_of: string | null
+  reviewed_at: string
+  reviewer_name: string | null
+}
+
+export type DuplicateCandidate = {
+  id: string
+  category: IssueCategory
+  title: string
+  status: IssueStatus
+  severity: number | null
+  distance_m: number
+  created_at: string
 }
 
 type ProfileRow = {
@@ -90,6 +130,16 @@ export type Database = {
         Returns: string
       }
       my_issues: { Args: Record<never, never>; Returns: MyIssue[] }
+      moderation_queue: { Args: { p_limit?: number }; Returns: QueueItem[] }
+      moderation_history: { Args: { p_limit?: number }; Returns: Decision[] }
+      duplicate_candidates: { Args: { p_issue: string }; Returns: DuplicateCandidate[] }
+      moderate_issue: {
+        Args: {
+          p_issue: string; p_decision: 'approve' | 'reject'; p_note?: string | null
+          p_category?: IssueCategory | null; p_severity?: number | null; p_duplicate_of?: string | null
+        }
+        Returns: IssueStatus
+      }
       issues_nearby: {
         Args: {
           center_lat: number; center_lng: number; radius_m?: number

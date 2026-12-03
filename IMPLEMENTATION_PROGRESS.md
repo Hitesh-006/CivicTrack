@@ -58,14 +58,27 @@
 - [x] Browser tests for switching, persistence and no horizontal overflow in each language
 - [x] Native-speaker review of the seven non-English files (they are AI-written; the app says so on screen)
 
-## Phases 6–12
+## Phase 6 — Moderation (awaiting live verification)
+
+- [x] `moderate_issue()` is the only way a report leaves pending review: approve (with category/severity correction) or reject with a reason shown to the reporter
+- [x] Reports decided once only (row lock); moderators cannot judge their own reports
+- [x] Queue with photos, reporter history, landmark note and location link; reports rated 4–5 shown first
+- [x] Duplicate check: public reports within 150 m; a rejected duplicate links to its original (must be public and within 500 m)
+- [x] Every decision written to `audit_logs`; recent-decisions tab
+- [x] Reporters see the moderator's note and duplicate notice on My reports
+- [x] Moderation link shown only to moderators and admins; the database checks the role on every call
+- [x] 12 database tests, 7 deliberate-break checks caught; 6 browser tests; all 8 languages
+- [ ] Migration applied to the hosted project; approve and reject checked by you with two accounts
+
+## Phases 7–12
 
 Not started.
 
 ## Known limitations
 
 - Ward and locality boundaries are not loaded (no verified, licensed dataset chosen yet); `localities` is empty.
-- Until Phase 6 there are no moderation screens: approve a report with one line of SQL (see README).
+- Roles are granted with SQL (see README); there is no role-management screen yet.
+- A rejected report cannot be appealed or edited; the resident can submit a corrected report.
 - Photos that were uploaded but never attached to a report (for example, the tab closed mid-submit) remain until a cleanup job exists; they count toward the 30 uploads a day.
 - No reverse geocoding: the landmark note is typed or taken from a search result. It is not shown publicly yet.
 - Upload-then-delete churn and orphan photos need a cleanup job and byte quota (planned for the deployment phase).

@@ -39,6 +39,14 @@ export type Options = {
   submitError?: string
   /** Make photo uploads fail. */
   uploadFails?: boolean
+  /** Roles of the signed-in user, e.g. ['moderator']. */
+  roles?: string[]
+  /** Reports returned by moderation_queue. */
+  queue?: unknown[]
+  history?: unknown[]
+  duplicates?: unknown[]
+  /** Error text moderate_issue fails with, e.g. 'not_pending'. */
+  moderateError?: string
 }
 
 export async function mockSupabase(page: Page, options: Options = {}) {
@@ -114,7 +122,16 @@ export async function mockSupabase(page: Page, options: Options = {}) {
           })),
         )
       case '/rest/v1/user_roles':
-        return json([])
+        return json((options.roles ?? []).map((role) => ({ role })))
+      case '/rest/v1/rpc/moderation_queue':
+        return json(options.queue ?? [])
+      case '/rest/v1/rpc/moderation_history':
+        return json(options.history ?? [])
+      case '/rest/v1/rpc/duplicate_candidates':
+        return json(options.duplicates ?? [])
+      case '/rest/v1/rpc/moderate_issue':
+        if (options.moderateError) return json({ code: 'P0001', message: options.moderateError }, 400)
+        return json(body?.p_decision === 'approve' ? 'APPROVED' : 'REJECTED')
       default:
         if (url.pathname.startsWith('/storage/v1/object/issue-images/')) {
           if (request.method() === 'POST') {

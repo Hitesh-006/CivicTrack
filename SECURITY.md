@@ -28,7 +28,11 @@
 - Phase 5 review found and fixed: reporter id inside photo paths, an upload-count race, and anonymous-auth accounts.
   Still open and documented: upload then delete can churn bandwidth within the daily cap; unattached photos need a
   cleanup job; a user can copy another person's already-public photo into their own report (moderators should check);
-  moderators cannot yet see pending photos (Phase 6); keep Supabase "anonymous sign-ins" switched off.
+  keep Supabase "anonymous sign-ins" switched off.
+- Moderation (Phase 6): no role has UPDATE rights on `issues`; decisions go through `moderate_issue()`, which checks the
+  role, locks the row, refuses already-decided reports and the moderator's own reports, requires a reason to reject,
+  and logs every decision. Moderators see reporter display names and landmark notes, never emails. Moderators can read
+  photos of any attached report through signed links; ordinary users still cannot see pending photos.
 - Signed photo links last 10 minutes.
 
 - Route guards and the reset-page check are interface behaviour. The database and Supabase Auth

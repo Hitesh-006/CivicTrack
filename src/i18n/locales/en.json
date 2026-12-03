@@ -27,7 +27,8 @@
     "surveys": "Surveys",
     "feedback": "Feedback",
     "status": "System status",
-    "profile": "Profile"
+    "profile": "Profile",
+    "moderation": "Moderation"
   },
   "layout": {
     "devNote": "CivicTrack is in development. Pilot area: Bengaluru.",
@@ -340,7 +341,9 @@
     "pin": "Pin: {{lat}}, {{lng}}",
     "photoAlt": "Photo {{n}} of {{title}}",
     "photoLoading": "Loading photo…",
-    "photoMissing": "Photo unavailable"
+    "photoMissing": "Photo unavailable",
+    "noteLabel": "Moderator's note:",
+    "duplicate": "This was already reported and is on the public map."
   },
   "timeline": {
     "caption": "Example: the history of one road segment",
@@ -428,5 +431,61 @@
     "standsTitle": "Where CivicTrack stands",
     "standsText": "Accounts, profiles and issue reporting work today. Moderation, verification and scoring are being built in stages.",
     "example": "Example"
+  },
+  "moderation": {
+    "title": "Moderation",
+    "intro": "Check each report before it goes on the public map. Reports rated 4 or 5 are shown first. Every decision is recorded.",
+    "notAllowed": "This page is for moderators. Ask an administrator if you need access.",
+    "rolesError": "Could not check your role. Reload the page.",
+    "loadError": "Could not load reports for review.",
+    "empty": "No reports are waiting for review.",
+    "queueTab": "Waiting ({{n}})",
+    "historyTab": "Recent decisions",
+    "historyEmpty": "No decisions yet.",
+    "meta": "{{category}} · severity {{severity}} · sent {{date}}",
+    "openMap": "Open location in OpenStreetMap",
+    "reporter": "Reported by {{name}} · {{approved}} approved, {{rejected}} rejected before",
+    "deletedAccount": "a deleted account",
+    "duplicatesTitle": "Public reports within 150 m",
+    "duplicatesError": "Could not check for nearby reports.",
+    "noDuplicates": "None. This is probably a new problem.",
+    "category": "Category",
+    "severity": "Severity",
+    "approve": "Approve and publish",
+    "reject": "Reject…",
+    "rejectTitle": "Why is this report being rejected?",
+    "reasonLabels": {
+      "notCivic": "Not a civic issue",
+      "unclear": "Unclear photo or location",
+      "duplicate": "Already reported",
+      "personal": "Personal information or abuse",
+      "outside": "Outside the pilot area"
+    },
+    "reasons": {
+      "notCivic": "This does not describe a public civic problem.",
+      "unclear": "The photo or map pin does not show the problem clearly. Please report again with a clearer photo or exact location.",
+      "duplicate": "This problem has already been reported and is on the public map.",
+      "personal": "The report contains personal information or abusive content.",
+      "outside": "This location is outside the area CivicTrack currently covers."
+    },
+    "noteLabel": "Reason shown to the reporter",
+    "noteHint": "Pick a reason above or write your own (3–500 characters). Be polite and specific.",
+    "noteRequired": "Write a reason of at least 3 characters.",
+    "duplicateOf": "Duplicate of (optional)",
+    "notDuplicate": "Not a duplicate",
+    "confirmReject": "Reject report",
+    "cancel": "Cancel",
+    "approved": "Report approved and published.",
+    "rejected": "Report rejected. The reporter will see your reason.",
+    "decidedBy": "Decided by {{name}} on {{date}}",
+    "errors": {
+      "not_pending": "Another moderator has already decided this report.",
+      "own_report": "You cannot review your own report. Another moderator must decide it.",
+      "forbidden": "Your account is not a moderator any more.",
+      "reason_required": "Write a reason for the reporter.",
+      "invalid_duplicate": "That report cannot be the original: it must be public and within 500 m.",
+      "invalid": "The server rejected these details. Check them and try again.",
+      "unknown": "The decision could not be saved. Check your connection and try again."
+    }
   }
 }

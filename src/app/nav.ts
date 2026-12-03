@@ -6,6 +6,7 @@ import {
   Map,
   MessageSquare,
   Plus,
+  ShieldCheck,
   User,
   Vote,
   type LucideIcon,
@@ -27,3 +28,6 @@ export const secondaryNav: NavItem[] = [
   { to: '/status', labelKey: 'nav.status', icon: Activity },
   { to: '/profile', labelKey: 'nav.profile', icon: User },
 ]
+
+/** Shown only to moderators and admins; the database checks the role again on every action. */
+export const moderationNav: NavItem = { to: '/moderation', labelKey: 'nav.moderation', icon: ShieldCheck }
