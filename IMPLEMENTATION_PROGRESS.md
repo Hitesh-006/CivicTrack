@@ -70,7 +70,18 @@
 - [x] 12 database tests, 7 deliberate-break checks caught; 6 browser tests; all 8 languages
 - [x] Migration applied to the hosted project; approve and reject checked by you with two accounts
 
-## Phases 7–12
+## Phase 7 — Community participation (complete)
+
+- [x] Public issue page `/issues/:id` with photos, status and comments; reporter identity never shown
+- [x] Supports: one per account, can be withdrawn, not on your own report, 100 a day
+- [x] Comments: 2–1000 characters, 20 a day, authors delete their own; author display name shown
+- [x] Flagging comments (four reasons); moderators hide or keep them in a "Flagged comments" tab; logged in `audit_logs`
+- [x] In-app notifications from database triggers: report approved/rejected, new comments on your report, your comment hidden; unread badge in the sidebar
+- [x] Contribution counts and five badges on the profile, from verified work only
+- [x] 14 database tests, 12 deliberate-break checks caught; 7 browser tests; all 8 languages
+- [x] Migration applied to the hosted project; checked by you with two accounts
+
+## Phases 8–12
 
 Not started.
 

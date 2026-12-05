@@ -16,9 +16,10 @@ import {
   type DecisionInput,
 } from '@/features/moderation/api'
 import { signedPhotoUrls } from '@/features/reports/api'
+import { CommunityError, fetchFlagged, moderateComment } from '@/features/community/api'
 import { currentLanguage } from '@/i18n'
 import { formatDate } from '@/i18n/format'
-import type { IssueCategory, QueueItem } from '@/lib/database.types'
+import type { FlaggedComment, IssueCategory, QueueItem } from '@/lib/database.types'
 import { cn } from '@/lib/utils'
 
 const reasons = ['notCivic', 'unclear', 'duplicate', 'personal', 'outside'] as const
@@ -222,14 +223,45 @@ function ReviewCard({ item, photos, onDone }: { item: QueueItem; photos: Record<
   )
 }
 
+function FlaggedItem({ item, onDone }: { item: FlaggedComment; onDone: (key: string) => void }) {
+  const { t } = useTranslation()
+  const decide = useMutation({
+    mutationFn: (decision: 'hide' | 'keep') => moderateComment(item.id, decision),
+    onSuccess: (_, decision) => onDone(decision === 'hide' ? 'moderation.commentHidden' : 'moderation.commentKept'),
+  })
+  const kind = decide.error instanceof CommunityError ? decide.error.kind : 'unknown'
+  return (
+    <li className="rounded-2xl border bg-card p-4 shadow-sm">
+      <p className="text-sm text-muted-foreground">
+        {t('moderation.flagMeta', { name: item.author_name || t('moderation.deletedAccount'), n: item.flag_count })}{' '}
+        <a className="underline" href={`/issues/${item.issue_id}`} target="_blank" rel="noreferrer">{item.issue_title}</a>
+      </p>
+      <p className="mt-2 whitespace-pre-line break-words">{item.body}</p>
+      <p className="mt-2 text-sm">
+        {t('moderation.flagReasonsLabel')} {item.reasons.map((r) => t(`issue.flagReasons.${r}`)).join(', ')}
+      </p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Button variant="destructive" disabled={decide.isPending} onClick={() => decide.mutate('hide')}>
+          {t('moderation.hideComment')}
+        </Button>
+        <Button variant="outline" disabled={decide.isPending} onClick={() => decide.mutate('keep')}>
+          {t('moderation.keepComment')}
+        </Button>
+      </div>
+      {decide.isError && <div className="mt-2"><Notice tone="error">{t(`issue.errors.${kind}`)}</Notice></div>}
+    </li>
+  )
+}
+
 export function ModerationPage() {
   const { t } = useTranslation()
   const client = useQueryClient()
   const { isModerator, isPending: rolesPending, isError: rolesError } = useRoles()
-  const [tab, setTab] = useState<'queue' | 'history'>('queue')
+  const [tab, setTab] = useState<'queue' | 'comments' | 'history'>('queue')
   const [done, setDone] = useState<string | null>(null)
 
   const queue = useQuery({ queryKey: ['moderation-queue'], queryFn: fetchQueue, enabled: isModerator })
+  const flagged = useQuery({ queryKey: ['flagged-comments'], queryFn: fetchFlagged, enabled: isModerator })
   const history = useQuery({ queryKey: ['moderation-history'], queryFn: fetchHistory, enabled: isModerator && tab === 'history' })
   const paths = queue.data?.flatMap((i) => i.image_paths) ?? []
   const photos = useQuery({
@@ -243,6 +275,7 @@ export function ModerationPage() {
     setDone(key)
     void client.invalidateQueries({ queryKey: ['moderation-queue'] })
     void client.invalidateQueries({ queryKey: ['moderation-history'] })
+    void client.invalidateQueries({ queryKey: ['flagged-comments'] })
   }
 
   if (rolesPending) return <p className="p-8" role="status">{t('common.loading')}</p>
@@ -265,7 +298,7 @@ export function ModerationPage() {
       <p className="mt-1 max-w-[70ch] text-sm text-muted-foreground">{t('moderation.intro')}</p>
 
       <div role="tablist" aria-label={t('moderation.title')} className="mt-5 inline-flex rounded-full border bg-card p-1">
-        {(['queue', 'history'] as const).map((key) => (
+        {(['queue', 'comments', 'history'] as const).map((key) => (
           <button
             key={key}
             role="tab"
@@ -279,7 +312,9 @@ export function ModerationPage() {
           >
             {key === 'queue'
               ? t('moderation.queueTab', { n: queue.data?.length ?? 0 })
-              : t('moderation.historyTab')}
+              : key === 'comments'
+                ? t('moderation.commentsTab', { n: flagged.data?.length ?? 0 })
+                : t('moderation.historyTab')}
           </button>
         ))}
       </div>
@@ -301,6 +336,21 @@ export function ModerationPage() {
             <ul className="m-pop space-y-5">
               {queue.data.map((item) => (
                 <ReviewCard key={item.id} item={item} photos={photos.data} onDone={onDone} />
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
+      {tab === 'comments' && (
+        <section role="tabpanel" className="mt-5">
+          {flagged.isPending && <p role="status">{t('common.loading')}</p>}
+          {flagged.isError && <Notice tone="error">{t('moderation.loadError')}</Notice>}
+          {flagged.data?.length === 0 && <p className="rounded-2xl border bg-card p-6 text-center">{t('moderation.noFlagged')}</p>}
+          {flagged.data && flagged.data.length > 0 && (
+            <ul className="m-pop space-y-4">
+              {flagged.data.map((item) => (
+                <FlaggedItem key={item.id} item={item} onDone={onDone} />
               ))}
             </ul>
           )}

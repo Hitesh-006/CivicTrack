@@ -206,6 +206,9 @@ export function ExplorePage() {
                   </dl>
                   {selected.description && <p className="mt-2 text-sm text-muted-foreground">{selected.description}</p>}
                   <p className="mt-2 text-xs text-muted-foreground">{t('explore.approvedNote')}</p>
+                  <Link className="mt-3 inline-block text-sm font-medium underline" to={`/issues/${selected.id}`}>
+                    {t('explore.openIssue')}
+                  </Link>
                   </div>
                 </section>
               )}

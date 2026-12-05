@@ -107,7 +107,9 @@ export function DashboardPage() {
               <li key={issue.id} className="flex items-center gap-3 rounded-xl border bg-card px-3 py-2.5">
                 <CategoryDisc category={issue.category} severity={issue.severity} size={36} />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium">{issue.title}</p>
+                  <Link className="block truncate font-medium hover:underline" to={`/issues/${issue.id}`}>
+                    {issue.title}
+                  </Link>
                   <p className="text-sm text-muted-foreground">
                     {t('dashboard.nearbyItem', {
                       category: t(`category.${issue.category}`),

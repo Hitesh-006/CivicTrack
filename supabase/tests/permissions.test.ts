@@ -746,3 +746,172 @@ describe('moderation', () => {
     ])
   })
 })
+
+describe('community participation', () => {
+  const R = '00000000-0000-0000-0000-000000000501' // reporter
+  const N = '00000000-0000-0000-0000-000000000502' // neighbour
+  const M = '00000000-0000-0000-0000-000000000503' // moderator
+  let pub = ''
+  let pending = ''
+
+  const newIssue = async (status: string, reporter = R) => {
+    const { rows } = await db.query<{ id: string }>(
+      `insert into public.issues (category, title, location, status, reporter_id)
+       values ('pothole', 'Community test issue', extensions.st_point(77.6, 12.95)::extensions.geography, $1, $2) returning id`,
+      [status, reporter],
+    )
+    return rows[0]!.id
+  }
+
+  beforeAll(async () => {
+    await addUser(R, { display_name: 'Ravi' })
+    await addUser(N, { display_name: 'Nisha' })
+    await addUser(M, { display_name: 'Meera' })
+    await db.query(`insert into public.user_roles (user_id, role) values ($1, 'moderator')`, [M])
+    pub = await newIssue('APPROVED')
+    pending = await newIssue('PENDING_REVIEW')
+  })
+
+  it('keeps the new tables closed to direct access', async () => {
+    for (const table of ['issue_supports', 'issue_comments', 'comment_flags', 'notifications']) {
+      await expect(as(N, `select * from ${table}`)).rejects.toThrow(/permission denied/)
+      await expect(as(null, `select * from ${table}`)).rejects.toThrow(/permission denied/)
+    }
+  })
+
+  it('shows public issue details to anyone, without the reporter, and hides pending ones', async () => {
+    const anon = await as(null, `select title, support_count, comment_count, supported_by_me, is_mine from issue_detail('${pub}')`)
+    expect(anon.rows).toEqual([{ title: 'Community test issue', support_count: 0, comment_count: 0, supported_by_me: false, is_mine: false }])
+    expect((await as(R, `select is_mine from issue_detail('${pub}')`)).rows).toEqual([{ is_mine: true }])
+    expect((await as(null, `select * from issue_detail('${pending}')`)).rows).toEqual([])
+    expect((await as(R, `select * from issue_detail('${pending}')`)).rows).toEqual([])
+  })
+
+  it('lets each account support a public issue once, and toggle it off', async () => {
+    expect((await as(N, `select * from toggle_support('${pub}')`)).rows).toEqual([{ supported: true, support_count: 1 }])
+    expect((await as(M, `select * from toggle_support('${pub}')`)).rows).toEqual([{ supported: true, support_count: 2 }])
+    expect((await as(N, `select supported_by_me, support_count from issue_detail('${pub}')`)).rows).toEqual([{ supported_by_me: true, support_count: 2 }])
+    expect((await as(N, `select * from toggle_support('${pub}')`)).rows).toEqual([{ supported: false, support_count: 1 }])
+    expect((await as(N, `select * from toggle_support('${pub}')`)).rows).toEqual([{ supported: true, support_count: 2 }])
+  })
+
+  it('refuses supports on your own report, on pending reports and from signed-out visitors', async () => {
+    await expect(as(R, `select * from toggle_support('${pub}')`)).rejects.toThrow(/own_report/)
+    await expect(as(N, `select * from toggle_support('${pending}')`)).rejects.toThrow(/not_found/)
+    await expect(as(null, `select * from toggle_support('${pub}')`)).rejects.toThrow(/permission denied/)
+  })
+
+  it('refuses anonymous-auth accounts', async () => {
+    await db.query(`select set_config('request.jwt.claims', '{"is_anonymous":true}', false)`)
+    try {
+      await expect(as(N, `select * from toggle_support('${pub}')`)).rejects.toThrow(/not_authenticated/)
+      await expect(as(N, `select add_comment('${pub}', 'Hello there')`)).rejects.toThrow(/not_authenticated/)
+    } finally {
+      await db.query(`select set_config('request.jwt.claims', '', false)`)
+    }
+  })
+
+  it('posts comments on public issues, shows author names, and notifies the reporter once', async () => {
+    const { rows } = await as(N, `select add_comment('${pub}', '  Still there this morning.  ') as id`)
+    const id = rows[0]?.id as string
+    await as(M, `select add_comment('${pub}', 'Confirmed, two-wheelers swerve.')`)
+    await as(R, `select add_comment('${pub}', 'Thanks for checking.')`)
+    // Coarse clocks (e.g. Windows) can give comments the same timestamp; posting order must still hold.
+    await db.query(`update issue_comments set created_at = '2026-12-01T10:00:00Z' where issue_id = '${pub}'`)
+    const list = await as(null, `select body, author_name, is_mine, is_reporter from comments_for_issue('${pub}')`)
+    expect(list.rows).toEqual([
+      { body: 'Still there this morning.', author_name: 'Nisha', is_mine: false, is_reporter: false },
+      { body: 'Confirmed, two-wheelers swerve.', author_name: 'Meera', is_mine: false, is_reporter: false },
+      { body: 'Thanks for checking.', author_name: 'Ravi', is_mine: false, is_reporter: true },
+    ])
+    expect((await as(N, `select is_mine from comments_for_issue('${pub}') where id = '${id}'`)).rows).toEqual([{ is_mine: true }])
+    const notes = await as(R, `select kind from my_notifications() where issue_id = '${pub}'`)
+    expect(notes.rows).toEqual([{ kind: 'new_comment' }])
+    expect((await as(N, 'select count(*)::int as n from my_notifications()')).rows).toEqual([{ n: 0 }])
+  })
+
+  it('validates comments and refuses them on pending issues', async () => {
+    await expect(as(N, `select add_comment('${pub}', ' x ')`)).rejects.toThrow(/invalid_input/)
+    await expect(as(N, `select add_comment('${pub}', repeat('a', 1001))`)).rejects.toThrow(/invalid_input/)
+    await expect(as(N, `select add_comment('${pending}', 'Hello there')`)).rejects.toThrow(/not_found/)
+    expect((await as(null, `select * from comments_for_issue('${pending}')`)).rows).toEqual([])
+  })
+
+  it('limits comments to 20 a day per account', async () => {
+    const issue = await newIssue('APPROVED')
+    const spammer = '00000000-0000-0000-0000-000000000504'
+    await addUser(spammer, {})
+    for (let i = 0; i < 20; i++) await as(spammer, `select add_comment('${issue}', 'Comment number ${i}')`)
+    await expect(as(spammer, `select add_comment('${issue}', 'One too many')`)).rejects.toThrow(/rate_limit/)
+  })
+
+  it('lets authors delete only their own comments', async () => {
+    const { rows } = await as(N, `select add_comment('${pub}', 'Posted by mistake') as id`)
+    const id = rows[0]?.id as string
+    await expect(as(M, `select delete_comment('${id}')`)).rejects.toThrow(/not_found/)
+    await as(N, `select delete_comment('${id}')`)
+    expect((await as(null, `select * from comments_for_issue('${pub}') where id = '${id}'`)).rows).toEqual([])
+  })
+
+  it('flags comments, lets moderators hide them, tells the author, and logs it', async () => {
+    const { rows } = await as(R, `select add_comment('${pub}', 'Call 9876543210 for the contractor') as id`)
+    const id = rows[0]?.id as string
+    await expect(as(R, `select flag_comment('${id}', 'personal_info')`)).rejects.toThrow(/own_comment/)
+    await expect(as(N, `select flag_comment('${id}', 'boring')`)).rejects.toThrow(/invalid_input/)
+    await as(N, `select flag_comment('${id}', 'personal_info')`)
+    await as(N, `select flag_comment('${id}', 'personal_info')`)
+    await expect(as(N, 'select * from flagged_comments()')).rejects.toThrow(/forbidden/)
+    const flagged = await as(M, `select body, flag_count, reasons, issue_title from flagged_comments() where id = '${id}'`)
+    expect(flagged.rows).toEqual([{ body: 'Call 9876543210 for the contractor', flag_count: 1, reasons: ['personal_info'], issue_title: 'Community test issue' }])
+
+    await expect(as(N, `select moderate_comment('${id}', 'hide')`)).rejects.toThrow(/forbidden/)
+    await expect(as(M, `select moderate_comment('${id}', 'delete')`)).rejects.toThrow(/invalid_input/)
+    await as(M, `select moderate_comment('${id}', 'hide')`)
+    expect((await as(null, `select * from comments_for_issue('${pub}') where id = '${id}'`)).rows).toEqual([])
+    expect((await as(M, `select * from flagged_comments() where id = '${id}'`)).rows).toEqual([])
+    await expect(as(M, `select moderate_comment('${id}', 'hide')`)).rejects.toThrow(/not_found/)
+    expect((await as(R, `select kind from my_notifications() where kind = 'comment_hidden'`)).rows).toEqual([{ kind: 'comment_hidden' }])
+    const log = await db.query(`select actor_id from audit_logs where action = 'comment_hidden' and details->>'comment_id' = $1`, [id])
+    expect(log.rows).toEqual([{ actor_id: M }])
+  })
+
+  it('keeping a flagged comment clears its flags', async () => {
+    const { rows } = await as(R, `select add_comment('${pub}', 'Ward office was informed today') as id`)
+    const id = rows[0]?.id as string
+    await as(N, `select flag_comment('${id}', 'spam')`)
+    await as(M, `select moderate_comment('${id}', 'keep')`)
+    expect((await as(M, `select * from flagged_comments() where id = '${id}'`)).rows).toEqual([])
+    expect((await as(null, `select count(*)::int as n from comments_for_issue('${pub}') where id = '${id}'`)).rows).toEqual([{ n: 1 }])
+  })
+
+  it('notifies reporters of moderation decisions and marks notices read', async () => {
+    const a = await newIssue('PENDING_REVIEW')
+    const b = await newIssue('PENDING_REVIEW')
+    await as(M, `select moderate_issue(p_issue => '${a}', p_decision => 'approve')`)
+    await as(M, `select moderate_issue(p_issue => '${b}', p_decision => 'reject', p_note => 'Photo is unclear')`)
+    const kinds = await as(R, `select kind from my_notifications() where issue_id in ('${a}', '${b}') order by kind`)
+    expect(kinds.rows).toEqual([{ kind: 'report_approved' }, { kind: 'report_rejected' }])
+    expect((await as(R, 'select unread_notification_count() as n')).rows[0]?.n).toBeGreaterThan(0)
+    expect((await as(N, 'select unread_notification_count() as n')).rows).toEqual([{ n: 0 }])
+    await as(R, 'select mark_notifications_read()')
+    expect((await as(R, 'select unread_notification_count() as n')).rows).toEqual([{ n: 0 }])
+  })
+
+  it('counts only verified contributions', async () => {
+    const { rows } = await as(R, 'select * from my_contributions()')
+    // Three of Ravi's issues are public (pub, the comment-limit one and the approved one); pending and rejected do not count.
+    expect(rows[0]).toMatchObject({ approved_reports: 3, supports_received: 2 })
+    expect((await as(N, 'select supports_given from my_contributions()')).rows).toEqual([{ supports_given: 1 }])
+  })
+
+  it('exposes only the read functions to signed-out visitors', async () => {
+    const { rows } = await db.query(`
+      select proname from pg_proc
+      where pronamespace = 'public'::regnamespace and has_function_privilege('anon', oid, 'execute')
+        and proname in ('issue_detail', 'comments_for_issue', 'toggle_support', 'add_comment', 'delete_comment',
+          'flag_comment', 'flagged_comments', 'moderate_comment', 'my_notifications', 'unread_notification_count',
+          'mark_notifications_read', 'my_contributions')
+      order by proname`)
+    expect(rows).toEqual([{ proname: 'comments_for_issue' }, { proname: 'issue_detail' }])
+  })
+})

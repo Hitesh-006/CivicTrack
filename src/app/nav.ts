@@ -1,5 +1,6 @@
 import {
   Activity,
+  Bell,
   ClipboardList,
   House,
   LayoutDashboard,
@@ -20,6 +21,7 @@ export const mainNav: NavItem[] = [
   { to: '/report', labelKey: 'nav.report', icon: Plus },
   { to: '/neighbourhood', labelKey: 'nav.neighbourhood', icon: House },
   { to: '/my-reports', labelKey: 'nav.myReports', icon: ClipboardList },
+  { to: '/notifications', labelKey: 'nav.notifications', icon: Bell },
   { to: '/surveys', labelKey: 'nav.surveys', icon: Vote },
 ]
 

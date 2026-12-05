@@ -40,6 +40,7 @@ export const router = createBrowserRouter([
         element: <AdaptiveLayout />,
         children: [
           { path: 'explore', lazy: async () => ({ Component: (await import('@/pages/ExplorePage')).ExplorePage }) },
+          { path: 'issues/:id', lazy: async () => ({ Component: (await import('@/pages/IssuePage')).IssuePage }) },
           { path: 'status', element: planned('status', 11) },
         ],
       },
@@ -56,6 +57,7 @@ export const router = createBrowserRouter([
               { path: 'my-reports', lazy: async () => ({ Component: (await import('@/pages/MyReportsPage')).MyReportsPage }) },
               { path: 'surveys', element: planned('surveys', 9) },
               { path: 'feedback', element: planned('feedback', 11) },
+              { path: 'notifications', lazy: async () => ({ Component: (await import('@/pages/NotificationsPage')).NotificationsPage }) },
               { path: 'moderation', lazy: async () => ({ Component: (await import('@/pages/ModerationPage')).ModerationPage }) },
             ],
           },

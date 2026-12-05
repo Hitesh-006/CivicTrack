@@ -66,6 +66,54 @@ export type Decision = {
   reviewer_name: string | null
 }
 
+export type IssueDetail = IssueSummary & {
+  image_paths: string[]
+  support_count: number
+  comment_count: number
+  supported_by_me: boolean
+  is_mine: boolean
+}
+
+export type IssueComment = {
+  id: string
+  body: string
+  author_name: string
+  created_at: string
+  is_mine: boolean
+  is_reporter: boolean
+}
+
+export type FlagReason = 'abusive' | 'personal_info' | 'spam' | 'off_topic'
+
+export type FlaggedComment = {
+  id: string
+  body: string
+  author_name: string
+  created_at: string
+  issue_id: string
+  issue_title: string
+  flag_count: number
+  reasons: FlagReason[]
+}
+
+export type NotificationKind = 'report_approved' | 'report_rejected' | 'new_comment' | 'comment_hidden'
+
+export type AppNotification = {
+  id: number
+  kind: NotificationKind
+  issue_id: string | null
+  issue_title: string | null
+  created_at: string
+  read_at: string | null
+}
+
+export type Contributions = {
+  approved_reports: number
+  supports_received: number
+  comments_written: number
+  supports_given: number
+}
+
 export type DuplicateCandidate = {
   id: string
   category: IssueCategory
@@ -130,6 +178,18 @@ export type Database = {
         Returns: string
       }
       my_issues: { Args: Record<never, never>; Returns: MyIssue[] }
+      issue_detail: { Args: { p_issue: string }; Returns: IssueDetail[] }
+      comments_for_issue: { Args: { p_issue: string }; Returns: IssueComment[] }
+      toggle_support: { Args: { p_issue: string }; Returns: { supported: boolean; support_count: number }[] }
+      add_comment: { Args: { p_issue: string; p_body: string }; Returns: string }
+      delete_comment: { Args: { p_comment: string }; Returns: undefined }
+      flag_comment: { Args: { p_comment: string; p_reason: FlagReason }; Returns: undefined }
+      flagged_comments: { Args: Record<never, never>; Returns: FlaggedComment[] }
+      moderate_comment: { Args: { p_comment: string; p_decision: 'hide' | 'keep' }; Returns: undefined }
+      my_notifications: { Args: Record<never, never>; Returns: AppNotification[] }
+      unread_notification_count: { Args: Record<never, never>; Returns: number }
+      mark_notifications_read: { Args: Record<never, never>; Returns: undefined }
+      my_contributions: { Args: Record<never, never>; Returns: Contributions[] }
       moderation_queue: { Args: { p_limit?: number }; Returns: QueueItem[] }
       moderation_history: { Args: { p_limit?: number }; Returns: Decision[] }
       duplicate_candidates: { Args: { p_issue: string }; Returns: DuplicateCandidate[] }

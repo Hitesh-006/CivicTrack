@@ -2,7 +2,7 @@
 
 From reporting civic problems to understanding neighbourhood health.
 
-**Status:** Phase 6 (moderation). Residents report issues with a map pin and photos; moderators review each report on the Moderation page before it appears on the public map. See IMPLEMENTATION_PROGRESS.md.
+**Status:** Phase 7 (community participation). Residents report issues; moderators review them; approved issues have a public page where neighbours support them and comment. Notifications and contribution badges are in place. See IMPLEMENTATION_PROGRESS.md.
 
 ## Run locally
 

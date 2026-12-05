@@ -47,6 +47,15 @@ export type Options = {
   duplicates?: unknown[]
   /** Error text moderate_issue fails with, e.g. 'not_pending'. */
   moderateError?: string
+  /** Result of issue_detail ([] = not public). */
+  issue?: Record<string, unknown> | null
+  comments?: unknown[]
+  /** Error text community calls fail with, e.g. 'rate_limit'. */
+  communityError?: string
+  notifications?: unknown[]
+  unread?: number
+  flagged?: unknown[]
+  contributions?: Record<string, number>
 }
 
 export async function mockSupabase(page: Page, options: Options = {}) {
@@ -129,6 +138,29 @@ export async function mockSupabase(page: Page, options: Options = {}) {
         return json(options.history ?? [])
       case '/rest/v1/rpc/duplicate_candidates':
         return json(options.duplicates ?? [])
+      case '/rest/v1/rpc/issue_detail':
+        return json(options.issue ? [options.issue] : [])
+      case '/rest/v1/rpc/comments_for_issue':
+        return json(options.comments ?? [])
+      case '/rest/v1/rpc/toggle_support':
+      case '/rest/v1/rpc/add_comment':
+      case '/rest/v1/rpc/delete_comment':
+      case '/rest/v1/rpc/flag_comment':
+      case '/rest/v1/rpc/moderate_comment':
+        if (options.communityError) return json({ code: 'P0001', message: options.communityError }, 400)
+        if (url.pathname.endsWith('toggle_support')) return json([{ supported: true, support_count: 1 }])
+        if (url.pathname.endsWith('add_comment')) return json('33333333-3333-4333-8333-333333333333')
+        return json(null)
+      case '/rest/v1/rpc/my_notifications':
+        return json(options.notifications ?? [])
+      case '/rest/v1/rpc/unread_notification_count':
+        return json(options.unread ?? 0)
+      case '/rest/v1/rpc/mark_notifications_read':
+        return json(null)
+      case '/rest/v1/rpc/flagged_comments':
+        return json(options.flagged ?? [])
+      case '/rest/v1/rpc/my_contributions':
+        return json([options.contributions ?? { approved_reports: 0, supports_received: 0, comments_written: 0, supports_given: 0 }])
       case '/rest/v1/rpc/moderate_issue':
         if (options.moderateError) return json({ code: 'P0001', message: options.moderateError }, 400)
         return json(body?.p_decision === 'approve' ? 'APPROVED' : 'REJECTED')

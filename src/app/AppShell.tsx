@@ -1,4 +1,5 @@
 import { LogOut, Menu, X } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { NavLink, Outlet } from 'react-router'
@@ -8,12 +9,13 @@ import { SkipLink } from '@/components/SkipLink'
 import { Button } from '@/components/ui/button'
 import { useLogout } from '@/features/auth/useLogout'
 import { useRoles } from '@/features/auth/useRoles'
+import { fetchUnreadCount } from '@/features/community/api'
 import { LanguageSwitcher } from '@/i18n/LanguageSwitcher'
 import { TranslationNotice } from '@/i18n/TranslationNotice'
 import { cn } from '@/lib/utils'
 import { mainNav, moderationNav, secondaryNav, type NavItem } from './nav'
 
-function NavList({ items, onNavigate }: { items: NavItem[]; onNavigate: () => void }) {
+function NavList({ items, onNavigate, unread = 0 }: { items: NavItem[]; onNavigate: () => void; unread?: number }) {
   const { t } = useTranslation()
   return (
     <ul className="space-y-1">
@@ -31,6 +33,12 @@ function NavList({ items, onNavigate }: { items: NavItem[]; onNavigate: () => vo
           >
             <Icon aria-hidden className="size-4" />
             {t(labelKey)}
+            {to === '/notifications' && unread > 0 && (
+              <span className="ml-auto rounded-full bg-primary px-2 py-0.5 text-xs text-primary-foreground">
+                {unread > 99 ? '99+' : unread}
+                <span className="sr-only"> {t('notifications.unread')}</span>
+              </span>
+            )}
           </NavLink>
         </li>
       ))}
@@ -44,6 +52,8 @@ export function AppShell() {
   const [open, setOpen] = useState(false)
   const logout = useLogout()
   const { isModerator } = useRoles()
+  // Polled gently; a push channel is not worth the cost at pilot scale.
+  const unread = useQuery({ queryKey: ['unread-count'], queryFn: fetchUnreadCount, refetchInterval: 60_000 })
   const close = () => setOpen(false)
 
   return (
@@ -65,7 +75,7 @@ export function AppShell() {
           </Button>
         </div>
         <nav id="app-nav" aria-label={t('common.mainNav')} className={cn('px-3 pb-4', open ? 'block' : 'hidden', 'md:block')}>
-          <NavList items={mainNav} onNavigate={close} />
+          <NavList items={mainNav} onNavigate={close} unread={unread.data ?? 0} />
           <hr className="my-3" />
           <NavList items={isModerator ? [moderationNav, ...secondaryNav] : secondaryNav} onNavigate={close} />
           <Button

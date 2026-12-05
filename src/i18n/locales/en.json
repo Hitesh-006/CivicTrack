@@ -28,7 +28,8 @@
     "feedback": "Feedback",
     "status": "System status",
     "profile": "Profile",
-    "moderation": "Moderation"
+    "moderation": "Moderation",
+    "notifications": "Notifications"
   },
   "layout": {
     "devNote": "CivicTrack is in development. Pilot area: Bengaluru.",
@@ -252,7 +253,8 @@
     "loadingIssues": "Loading issues…",
     "none": "No verified issues in this view. Move or zoom the map, or change the filters.",
     "mapRegion": "Map of verified issues",
-    "clearFilters": "Clear filters"
+    "clearFilters": "Clear filters",
+    "openIssue": "Open issue page"
   },
   "legend": {
     "severityTitle": "Severity (marker colour and number)",
@@ -486,6 +488,98 @@
       "invalid_duplicate": "That report cannot be the original: it must be public and within 500 m.",
       "invalid": "The server rejected these details. Check them and try again.",
       "unknown": "The decision could not be saved. Check your connection and try again."
+    },
+    "commentsTab": "Flagged comments ({{n}})",
+    "noFlagged": "No comments have been reported.",
+    "flagMeta": "By {{name}} · reported by {{n}} residents · on",
+    "flagReasonsLabel": "Reasons:",
+    "hideComment": "Hide comment",
+    "keepComment": "Keep it",
+    "commentHidden": "Comment hidden. Its author has been told.",
+    "commentKept": "Comment kept and its reports cleared."
+  },
+  "issue": {
+    "reporterBadge": "Reporter",
+    "deleteComment": "Delete",
+    "flag": "Report comment",
+    "flagged": "Thanks. A moderator will check it.",
+    "flagWhy": "Why should this comment be checked?",
+    "flagReasons": {
+      "abusive": "Abusive",
+      "personal_info": "Personal information",
+      "spam": "Spam or advertising",
+      "off_topic": "Not about this issue"
+    },
+    "errors": {
+      "own_report": "You cannot support your own report.",
+      "own_comment": "You cannot report your own comment.",
+      "rate_limit": "You have reached today’s limit. Try again tomorrow.",
+      "not_found": "This issue or comment is no longer available.",
+      "invalid": "Comments must be 2 to 1000 characters.",
+      "forbidden": "Only moderators can do that.",
+      "unknown": "That did not work. Check your connection and try again."
+    },
+    "notFoundTitle": "Issue not found",
+    "notFound": "It may still be waiting for review, or it was not approved.",
+    "loadError": "Could not load this issue.",
+    "support": "Support",
+    "supported": "Supported",
+    "supportCount": "Supported by {{n}} residents",
+    "loginToJoin": "Log in to support or comment",
+    "yourReport": "This is your report.",
+    "commentsTitle": "Comments ({{n}})",
+    "commentsError": "Could not load comments.",
+    "noComments": "No comments yet. Has anything changed? Tell your neighbours.",
+    "commentLabel": "Add a comment",
+    "commentHint": "Your display name is shown with your comment. Do not share phone numbers or addresses.",
+    "commentLength": "Write between 2 and 1000 characters.",
+    "post": "Post comment",
+    "posting": "Posting…",
+    "loginToComment": "Log in to comment"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "loadError": "Could not load notifications.",
+    "empty": "Nothing yet. You will hear here when your reports are reviewed or someone comments on them.",
+    "new": "New",
+    "unread": "unread",
+    "kinds": {
+      "report_approved": "Your report “{{title}}” was approved and is on the public map.",
+      "report_rejected": "Your report “{{title}}” was not approved. See the moderator’s reason.",
+      "new_comment": "New comments on your report “{{title}}”.",
+      "comment_hidden": "A moderator hid one of your comments on “{{title}}” because it broke the community rules."
+    }
+  },
+  "contributions": {
+    "title": "Your contributions",
+    "loadError": "Could not load your contributions.",
+    "approved_reports": "Approved reports",
+    "supports_received": "Supports received",
+    "comments_written": "Comments",
+    "supports_given": "Issues supported",
+    "earned": "Earned",
+    "note": "Only reports approved by moderators and support from other residents count, so badges cannot be earned by posting more.",
+    "badges": {
+      "firstReport": {
+        "name": "First verified report",
+        "how": "{{value}} of {{target}} approved report"
+      },
+      "watcher": {
+        "name": "Neighbourhood watcher",
+        "how": "{{value}} of {{target}} approved reports"
+      },
+      "champion": {
+        "name": "Civic champion",
+        "how": "{{value}} of {{target}} approved reports"
+      },
+      "backed": {
+        "name": "Backed by neighbours",
+        "how": "{{value}} of {{target}} supports on your reports"
+      },
+      "voice": {
+        "name": "Community voice",
+        "how": "{{value}} of {{target}} comments"
+      }
     }
   }
 }

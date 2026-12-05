@@ -18,6 +18,12 @@ No custom APIs. The app uses Supabase's client library:
 - RPC `moderate_issue(p_issue, p_decision 'approve'|'reject', p_note, p_category, p_severity, p_duplicate_of)`:
   moderators and admins; returns the new status. Errors: `forbidden`, `not_found`, `not_pending`, `own_report`,
   `reason_required`, `invalid_duplicate`, `invalid_input`.
+- RPC `issue_detail(p_issue)`, `comments_for_issue(p_issue)`: anyone; public issues only.
+- RPC `toggle_support(p_issue)`, `add_comment(p_issue, p_body)`, `delete_comment(p_comment)`,
+  `flag_comment(p_comment, p_reason)`: signed in. Errors: `not_authenticated`, `not_found`, `own_report`, `own_comment`,
+  `rate_limit`, `invalid_input`.
+- RPC `flagged_comments()`, `moderate_comment(p_comment, 'hide'|'keep')`: moderators and admins.
+- RPC `my_notifications()`, `unread_notification_count()`, `mark_notifications_read()`, `my_contributions()`: signed in, own data.
 - Storage bucket `issue-images`: upload to `<random uuid>/<random uuid>.<webp|jpg|png>`; owners read through signed URLs.
 - Cloudflare Turnstile (external, optional): script loaded from challenges.cloudflare.com on sign-in pages only.
 - `GET /auth/v1/health` for the setup check.

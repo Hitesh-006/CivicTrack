@@ -32,4 +32,6 @@ caller's rights, so Row Level Security still hides pending and rejected issues. 
   `private.is_moderator()`, a storage policy letting moderators read photos of attached reports, and the functions
   `moderation_queue`, `moderation_history`, `duplicate_candidates` and `moderate_issue`. Decisions are logged in
   `audit_logs` as `issue_approved` / `issue_rejected`.
+- Phase 7 adds `issue_supports`, `issue_comments`, `comment_flags` and `notifications`. None is granted to the API roles;
+  all access is through functions. Triggers `issues_notify_decision` and `issue_comments_notify` create notifications.
 - Other planned tables are added in the phase that needs them.

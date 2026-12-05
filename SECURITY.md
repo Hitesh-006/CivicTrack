@@ -33,6 +33,10 @@
   role, locks the row, refuses already-decided reports and the moderator's own reports, requires a reason to reject,
   and logs every decision. Moderators see reporter display names and landmark notes, never emails. Moderators can read
   photos of any attached report through signed links; ordinary users still cannot see pending photos.
+- Community (Phase 7): supports, comments, flags and notifications are not readable or writable through the table API.
+  All access is through functions that check sign-in (anonymous-auth accounts refused), that the issue is public,
+  ownership and daily limits. Notifications are created only by database triggers. Comment authors are shown by display
+  name; reporters are never identified on the public issue page (only a "Reporter" label on their own comments).
 - Signed photo links last 10 minutes.
 
 - Route guards and the reset-page check are interface behaviour. The database and Supabase Auth

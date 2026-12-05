@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/context'
 import { displayName, localityText } from '@/features/auth/schemas'
 import { getProfile, getRoles, updateProfile } from '@/features/profile/api'
+import { Contributions } from '@/features/community/Contributions'
 
 const profileSchema = z.object({ displayName, localityText })
 
@@ -73,6 +74,8 @@ export function ProfilePage() {
           </Button>
         </form>
       )}
+      <hr />
+      <Contributions />
     </PageShell>
   )
 }
