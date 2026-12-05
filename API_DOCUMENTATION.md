@@ -24,6 +24,14 @@ No custom APIs. The app uses Supabase's client library:
   `rate_limit`, `invalid_input`.
 - RPC `flagged_comments()`, `moderate_comment(p_comment, 'hide'|'keep')`: moderators and admins.
 - RPC `my_notifications()`, `unread_notification_count()`, `mark_notifications_read()`, `my_contributions()`: signed in, own data.
+- RPC `issue_timeline(p_issue)`, `resolution_state(p_issue)`: anyone; public issues only; people shown by role.
+- RPC `claim_resolution(p_issue, p_note, p_image_paths)`, `vote_resolution(p_issue, p_fixed)`: signed in. Errors:
+  `not_authenticated`, `not_found`, `not_open`, `already_claimed`, `not_pending`, `own_claim`, `cooldown`, `rate_limit`,
+  `invalid_image`, `invalid_input`.
+- RPC `mark_in_progress(p_issue, p_note)`, `record_escalation(p_issue, p_authority, p_reference, p_note)`,
+  `decide_resolution(p_issue, 'confirm'|'dispute'|'remove', p_note)`, `followup_queue(p_limit)`: moderators and admins.
+  Errors: `forbidden`, `not_found`, `not_open`, `not_pending`, `own_claim`, `reason_required`, `invalid_input`.
+- `moderate_issue` also fails with `invalid_duplicate` when the original is RESOLVED (approve it instead: it becomes a recurrence).
 - Storage bucket `issue-images`: upload to `<random uuid>/<random uuid>.<webp|jpg|png>`; owners read through signed URLs.
 - Cloudflare Turnstile (external, optional): script loaded from challenges.cloudflare.com on sign-in pages only.
 - `GET /auth/v1/health` for the setup check.

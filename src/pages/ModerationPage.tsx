@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ExternalLink, ShieldCheck } from 'lucide-react'
+import { ExternalLink, Megaphone, ShieldCheck, ThumbsUp } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
 import { Notice } from '@/components/Notice'
 import { Button } from '@/components/ui/button'
 import { useRoles } from '@/features/auth/useRoles'
@@ -17,6 +18,7 @@ import {
 } from '@/features/moderation/api'
 import { signedPhotoUrls } from '@/features/reports/api'
 import { CommunityError, fetchFlagged, moderateComment } from '@/features/community/api'
+import { daysBetween, fetchFollowup, OVERDUE_DAYS } from '@/features/resolution/api'
 import { currentLanguage } from '@/i18n'
 import { formatDate } from '@/i18n/format'
 import type { FlaggedComment, IssueCategory, QueueItem } from '@/lib/database.types'
@@ -201,10 +203,15 @@ function ReviewCard({ item, photos, onDone }: { item: QueueItem; photos: Record<
                 <label htmlFor={`${id}-dup`} className="text-sm font-medium">{t('moderation.duplicateOf')}</label>
                 <select id={`${id}-dup`} className={field} value={duplicateOf ?? ''} onChange={(e) => setDuplicateOf(e.target.value || null)}>
                   <option value="">{t('moderation.notDuplicate')}</option>
-                  {duplicates.data.map((d) => (
-                    <option key={d.id} value={d.id}>{d.title}</option>
-                  ))}
+                  {duplicates.data
+                    .filter((d) => d.status !== 'RESOLVED')
+                    .map((d) => (
+                      <option key={d.id} value={d.id}>{d.title}</option>
+                    ))}
                 </select>
+                {duplicates.data.some((d) => d.status === 'RESOLVED') && (
+                  <p className="mt-1 text-xs text-muted-foreground">{t('moderation.resolvedNotDuplicate')}</p>
+                )}
               </div>
             )}
             <div className="flex flex-wrap gap-2">
@@ -257,12 +264,13 @@ export function ModerationPage() {
   const { t } = useTranslation()
   const client = useQueryClient()
   const { isModerator, isPending: rolesPending, isError: rolesError } = useRoles()
-  const [tab, setTab] = useState<'queue' | 'comments' | 'history'>('queue')
+  const [tab, setTab] = useState<'queue' | 'comments' | 'followup' | 'history'>('queue')
   const [done, setDone] = useState<string | null>(null)
 
   const queue = useQuery({ queryKey: ['moderation-queue'], queryFn: fetchQueue, enabled: isModerator })
   const flagged = useQuery({ queryKey: ['flagged-comments'], queryFn: fetchFlagged, enabled: isModerator })
   const history = useQuery({ queryKey: ['moderation-history'], queryFn: fetchHistory, enabled: isModerator && tab === 'history' })
+  const followup = useQuery({ queryKey: ['followup'], queryFn: fetchFollowup, enabled: isModerator && tab === 'followup' })
   const paths = queue.data?.flatMap((i) => i.image_paths) ?? []
   const photos = useQuery({
     queryKey: ['moderation-photos', paths],
@@ -297,8 +305,8 @@ export function ModerationPage() {
       </h1>
       <p className="mt-1 max-w-[70ch] text-sm text-muted-foreground">{t('moderation.intro')}</p>
 
-      <div role="tablist" aria-label={t('moderation.title')} className="mt-5 inline-flex rounded-full border bg-card p-1">
-        {(['queue', 'comments', 'history'] as const).map((key) => (
+      <div role="tablist" aria-label={t('moderation.title')} className="mt-5 inline-flex max-w-full overflow-x-auto rounded-full border bg-card p-1">
+        {(['queue', 'comments', 'followup', 'history'] as const).map((key) => (
           <button
             key={key}
             role="tab"
@@ -306,7 +314,7 @@ export function ModerationPage() {
             aria-selected={tab === key}
             onClick={() => setTab(key)}
             className={cn(
-              'rounded-full px-4 py-1.5 text-sm font-medium',
+              'rounded-full px-4 py-1.5 text-sm font-medium whitespace-nowrap',
               tab === key ? 'bg-primary text-primary-foreground' : 'hover:bg-accent',
             )}
           >
@@ -314,7 +322,9 @@ export function ModerationPage() {
               ? t('moderation.queueTab', { n: queue.data?.length ?? 0 })
               : key === 'comments'
                 ? t('moderation.commentsTab', { n: flagged.data?.length ?? 0 })
-                : t('moderation.historyTab')}
+                : key === 'followup'
+                  ? t('moderation.followupTab')
+                  : t('moderation.historyTab')}
           </button>
         ))}
       </div>
@@ -352,6 +362,38 @@ export function ModerationPage() {
               {flagged.data.map((item) => (
                 <FlaggedItem key={item.id} item={item} onDone={onDone} />
               ))}
+            </ul>
+          )}
+        </section>
+      )}
+
+      {tab === 'followup' && (
+        <section role="tabpanel" className="mt-5 space-y-3">
+          <p className="max-w-[70ch] text-sm text-muted-foreground">{t('moderation.followupIntro', { n: OVERDUE_DAYS })}</p>
+          {followup.isPending && <p role="status">{t('common.loading')}</p>}
+          {followup.isError && <Notice tone="error">{t('moderation.loadError')}</Notice>}
+          {followup.data?.length === 0 && <p className="rounded-2xl border bg-card p-6 text-center">{t('moderation.followupEmpty')}</p>}
+          {followup.data && followup.data.length > 0 && (
+            <ul className="m-slide space-y-2">
+              {followup.data.map((f) => {
+                const days = daysBetween(f.open_since)
+                const quiet = daysBetween(f.last_action_at)
+                return (
+                  <li key={f.id} className="rounded-xl border bg-card px-3 py-2.5 text-sm">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <CategoryDisc category={f.category} severity={f.severity} size={30} />
+                      <Link className="min-w-0 flex-1 font-medium underline" to={`/issues/${f.id}`}>{f.title}</Link>
+                      <StatusChip status={f.status} />
+                    </div>
+                    <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-muted-foreground">
+                      <span className={cn(days >= OVERDUE_DAYS && 'font-medium text-red-800')}>{t('moderation.openDays', { n: days })}</span>
+                      <span>{t('moderation.quietDays', { n: quiet })}</span>
+                      <span className="inline-flex items-center gap-1"><ThumbsUp aria-hidden className="size-3.5" />{f.support_count}</span>
+                      <span className="inline-flex items-center gap-1"><Megaphone aria-hidden className="size-3.5" />{t('moderation.escalations', { n: f.escalation_count })}</span>
+                    </p>
+                  </li>
+                )
+              })}
             </ul>
           )}
         </section>

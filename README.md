@@ -2,7 +2,7 @@
 
 From reporting civic problems to understanding neighbourhood health.
 
-**Status:** Phase 7 (community participation). Residents report issues; moderators review them; approved issues have a public page where neighbours support them and comment. Notifications and contribution badges are in place. See IMPLEMENTATION_PROGRESS.md.
+**Status:** Phase 8 (verified resolution). Residents report issues; moderators review them; neighbours support and comment on the public issue page. An issue is marked resolved only after neighbours confirm an "after" photo, problems that come back are linked to the earlier fix, and each issue has a public history including escalations recorded by moderators. See IMPLEMENTATION_PROGRESS.md.
 
 ## Run locally
 

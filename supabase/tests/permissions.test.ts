@@ -915,3 +915,280 @@ describe('community participation', () => {
     expect(rows).toEqual([{ proname: 'comments_for_issue' }, { proname: 'issue_detail' }])
   })
 })
+
+describe('verified resolution and recurrence', () => {
+  const R = '00000000-0000-0000-0000-000000000601' // reporter
+  const M = '00000000-0000-0000-0000-000000000602' // moderator
+  const C = '00000000-0000-0000-0000-000000000603' // resident who says it is fixed
+  const V = ['00000000-0000-0000-0000-000000000604', '00000000-0000-0000-0000-000000000605',
+    '00000000-0000-0000-0000-000000000606', '00000000-0000-0000-0000-000000000607'] // neighbours
+  let photoNo = 0
+  const photo = async (uid: string) => {
+    photoNo += 1
+    const name = `00000000-0000-4000-9000-${uid.slice(-12)}/00000000-0000-4000-8000-${String(photoNo).padStart(12, '0')}.jpg`
+    await as(uid, `insert into storage.objects (bucket_id, name) values ('issue-images', '${name}')`)
+    return name
+  }
+  // Inserted directly (approved, as a moderator would), so daily report limits do not interfere.
+  const issue = async (status = 'APPROVED', lat = 12.91, lng = 77.61, category = 'pothole') => {
+    const { rows } = await db.query<{ id: string }>(
+      `insert into public.issues (category, title, location, status, reporter_id, reviewed_at)
+       values ($1, 'Resolution test issue', extensions.st_point($3, $2)::extensions.geography, $4, $5, now()) returning id`,
+      [category, lat, lng, status, R],
+    )
+    return rows[0]!.id
+  }
+  const claim = async (uid: string, id: string, note = 'Patched yesterday') =>
+    (await as(uid, `select claim_resolution('${id}', '${note}', array['${await photo(uid)}']) as id`)).rows[0]?.id as string
+  const vote = (uid: string, id: string, fixed: boolean) =>
+    as(uid, `select * from vote_resolution('${id}', ${fixed})`)
+  const statusOf = async (id: string) =>
+    (await db.query<{ status: string }>('select status from public.issues where id = $1', [id])).rows[0]?.status
+  const notes = async (uid: string, id: string) =>
+    (await as(uid, `select kind from my_notifications() where issue_id = '${id}' order by id`)).rows.map((r) => r.kind)
+  const kinds = async (id: string) =>
+    (await as(null, `select kind from issue_timeline('${id}')`)).rows.map((r) => r.kind)
+
+  beforeAll(async () => {
+    for (const [id, name] of [[R, 'Ravi'], [M, 'Meera'], [C, 'Chetan'], [V[0], 'Vani'], [V[1], 'Vikram'], [V[2], 'Veda'], [V[3], 'Vijay']] as const) {
+      await addUser(id!, { display_name: name })
+    }
+    await db.query(`insert into public.user_roles (user_id, role) values ($1, 'moderator')`, [M])
+  })
+
+  it('keeps the new tables closed to direct access', async () => {
+    for (const table of ['resolution_claims', 'resolution_photos', 'resolution_votes', 'issue_events']) {
+      await expect(as(C, `select * from ${table}`)).rejects.toThrow(/permission denied/)
+      await expect(as(null, `select * from ${table}`)).rejects.toThrow(/permission denied/)
+    }
+    await expect(as(M, `update issues set status = 'RESOLVED'`)).rejects.toThrow(/permission denied/)
+  })
+
+  it('starts the public timeline with the report and its approval, and hides pending issues', async () => {
+    const { rows } = await db.query<{ id: string }>(
+      `insert into public.issues (category, title, location, reporter_id)
+       values ('garbage', 'Garbage pile at the corner', extensions.st_point(77.7, 12.8)::extensions.geography, $1) returning id`,
+      [R],
+    )
+    const id = rows[0]!.id
+    expect((await as(null, `select * from issue_timeline('${id}')`)).rows).toEqual([])
+    await as(M, `select moderate_issue('${id}', 'approve')`)
+    const timeline = await as(null, `select kind, actor_role from issue_timeline('${id}')`)
+    expect(timeline.rows).toEqual([
+      { kind: 'reported', actor_role: 'reporter' },
+      { kind: 'approved', actor_role: 'moderator' },
+    ])
+  })
+
+  it('lets a resident say an issue is fixed, with a photo, and asks the followers to check', async () => {
+    const id = await issue()
+    await as(V[0]!, `select * from toggle_support('${id}')`)
+    await as(C, `select * from toggle_support('${id}')`) // supporters who claim are not told about their own claim
+    await expect(as(null, `select claim_resolution('${id}', null, '{}')`)).rejects.toThrow(/permission denied/)
+    await expect(as(C, `select claim_resolution('${id}', null, '{}')`)).rejects.toThrow(/invalid_image/)
+    await expect(as(C, `select claim_resolution('${id}', null, array['${await photo(V[1]!)}'])`)).rejects.toThrow(/invalid_image/)
+    await expect(as(C, `select claim_resolution('${id}', 'x', array['${await photo(C)}'])`)).rejects.toThrow(/invalid_input/)
+
+    const claimId = await claim(C, id)
+    expect(claimId).toMatch(/^[0-9a-f-]{36}$/)
+    expect(await statusOf(id)).toBe('RESOLUTION_PENDING_VERIFICATION')
+    await expect(claim(V[1]!, id)).rejects.toThrow(/already_claimed/)
+
+    const state = await as(null, `select claimant_role, note, fixed_votes, not_fixed_votes, needed, my_vote, is_my_claim, cardinality(image_paths) as photos from resolution_state('${id}')`)
+    expect(state.rows).toEqual([{ claimant_role: 'resident', note: 'Patched yesterday', fixed_votes: 0, not_fixed_votes: 0, needed: 3, my_vote: null, is_my_claim: false, photos: 1 }])
+    expect((await as(C, `select is_my_claim from resolution_state('${id}')`)).rows).toEqual([{ is_my_claim: true }])
+
+    const timeline = await as(null, `select kind, actor_role, note, cardinality(image_paths) as photos from issue_timeline('${id}') where kind = 'resolution_claimed'`)
+    expect(timeline.rows).toEqual([{ kind: 'resolution_claimed', actor_role: 'resident', note: 'Patched yesterday', photos: 1 }])
+    const [path] = (await as(null, `select image_paths from resolution_state('${id}')`)).rows[0]!.image_paths as string[]
+    expect((await as(null, `select name from storage.objects where name = '${path}'`)).rows).toHaveLength(1)
+    // A photo cannot be reused for another claim.
+    const other = await issue()
+    await expect(as(C, `select claim_resolution('${other}', null, array['${path}'])`)).rejects.toThrow(/invalid_image/)
+
+    expect(await notes(R, id)).toEqual(['resolution_claimed'])
+    expect(await notes(V[0]!, id)).toEqual(['resolution_claimed'])
+    expect(await notes(C, id)).toEqual([])
+  })
+
+  it('resolves an issue after three neighbours confirm, and credits them', async () => {
+    const id = await issue()
+    await as(V[3]!, `select * from toggle_support('${id}')`)
+    await claim(C, id)
+    await expect(vote(C, id, true)).rejects.toThrow(/own_claim/)
+    await expect(as(null, `select * from vote_resolution('${id}', true)`)).rejects.toThrow(/permission denied/)
+
+    expect((await vote(V[0]!, id, true)).rows).toEqual([{ status: 'RESOLUTION_PENDING_VERIFICATION', fixed_votes: 1, not_fixed_votes: 0 }])
+    // Changing an answer replaces it.
+    expect((await vote(V[1]!, id, false)).rows).toEqual([{ status: 'RESOLUTION_PENDING_VERIFICATION', fixed_votes: 1, not_fixed_votes: 1 }])
+    expect((await vote(V[1]!, id, true)).rows).toEqual([{ status: 'RESOLUTION_PENDING_VERIFICATION', fixed_votes: 2, not_fixed_votes: 0 }])
+    expect((await as(V[1]!, `select my_vote from resolution_state('${id}')`)).rows).toEqual([{ my_vote: true }])
+    expect((await vote(V[2]!, id, true)).rows).toEqual([{ status: 'RESOLVED', fixed_votes: 3, not_fixed_votes: 0 }])
+
+    const row = await db.query('select resolved_at is not null as done from public.issues where id = $1', [id])
+    expect(row.rows).toEqual([{ done: true }])
+    expect((await as(null, `select * from resolution_state('${id}')`)).rows).toEqual([])
+    expect((await kinds(id)).slice(-2)).toEqual(['resolution_claimed', 'resolution_confirmed'])
+    await expect(vote(V[3]!, id, true)).rejects.toThrow(/not_pending/)
+    await expect(claim(V[3]!, id)).rejects.toThrow(/not_open/)
+    expect(await notes(R, id)).toEqual(['resolution_claimed', 'issue_resolved'])
+    expect(await notes(V[3]!, id)).toEqual(['resolution_claimed', 'issue_resolved'])
+    expect(await notes(C, id)).toEqual(['issue_resolved'])
+    expect((await as(C, 'select fixes_confirmed from my_contributions()')).rows).toEqual([{ fixes_confirmed: 1 }])
+    expect((await as(V[2]!, 'select verifications from my_contributions()')).rows).toEqual([{ verifications: 1 }])
+  })
+
+  it('needs twice as many "fixed" as "still there" answers', async () => {
+    const id = await issue()
+    await claim(C, id)
+    await vote(V[0]!, id, false)
+    await vote(V[1]!, id, false)
+    await vote(V[2]!, id, true)
+    await vote(V[3]!, id, true)
+    expect((await vote(M, id, true)).rows).toEqual([{ status: 'RESOLUTION_PENDING_VERIFICATION', fixed_votes: 3, not_fixed_votes: 2 }])
+  })
+
+  it("lets the reporter's answer decide, and sends a disputed issue back to where it was", async () => {
+    const id = await issue('APPROVED')
+    await as(M, `select mark_in_progress('${id}', 'Crew seen on site')`)
+    await claim(C, id)
+    await vote(V[0]!, id, true)
+    expect((await vote(R, id, false)).rows).toEqual([{ status: 'IN_PROGRESS', fixed_votes: 1, not_fixed_votes: 1 }])
+    expect((await kinds(id)).slice(-1)).toEqual(['resolution_disputed'])
+    expect(await notes(C, id)).toEqual(['resolution_disputed'])
+    // The claimant waits a week before claiming this issue again; others need not.
+    await expect(claim(C, id)).rejects.toThrow(/cooldown/)
+    await claim(V[1]!, id)
+    expect((await vote(R, id, true)).rows[0]?.status).toBe('RESOLVED')
+  })
+
+  it('sends a claim back after three "still there" answers', async () => {
+    const id = await issue('RECURRING')
+    await claim(C, id)
+    await vote(V[0]!, id, false)
+    await vote(V[1]!, id, false)
+    expect((await vote(V[2]!, id, false)).rows).toEqual([{ status: 'RECURRING', fixed_votes: 0, not_fixed_votes: 3 }])
+    expect((await as(V[0]!, 'select verifications from my_contributions()')).rows[0]?.verifications).toBeGreaterThanOrEqual(1)
+  })
+
+  it('needs one confirmation when the reporter or a moderator says it is fixed', async () => {
+    const mine = await issue()
+    await claim(R, mine)
+    expect((await as(null, `select claimant_role, needed from resolution_state('${mine}')`)).rows).toEqual([{ claimant_role: 'reporter', needed: 1 }])
+    expect((await vote(V[0]!, mine, true)).rows[0]?.status).toBe('RESOLVED')
+    const modClaim = await issue()
+    await claim(M, modClaim)
+    expect((await as(null, `select claimant_role from resolution_state('${modClaim}')`)).rows).toEqual([{ claimant_role: 'moderator' }])
+  })
+
+  it('lets moderators settle or remove a claim, with a reason; removed photos stop being public', async () => {
+    const id = await issue()
+    await claim(V[2]!, id)
+    const [path] = (await as(null, `select image_paths from resolution_state('${id}')`)).rows[0]!.image_paths as string[]
+    await expect(as(V[0]!, `select decide_resolution('${id}', 'remove', 'Unrelated photo')`)).rejects.toThrow(/forbidden/)
+    await expect(as(M, `select decide_resolution('${id}', 'remove', null)`)).rejects.toThrow(/reason_required/)
+    await expect(as(M, `select decide_resolution('${id}', 'delete', 'Unrelated photo')`)).rejects.toThrow(/invalid_input/)
+    expect((await as(M, `select decide_resolution('${id}', 'remove', 'Unrelated photo') as s`)).rows).toEqual([{ s: 'APPROVED' }])
+    expect((await as(null, `select name from storage.objects where name = '${path}'`)).rows).toEqual([])
+    const removed = await as(null, `select kind, actor_role, note, image_paths from issue_timeline('${id}') where kind in ('resolution_claimed', 'resolution_removed')`)
+    expect(removed.rows).toEqual([
+      { kind: 'resolution_claimed', actor_role: 'resident', note: 'Patched yesterday', image_paths: [] },
+      { kind: 'resolution_removed', actor_role: 'moderator', note: 'Unrelated photo', image_paths: [] },
+    ])
+    // The uploader cannot delete a photo that is part of the record.
+    await as(V[2]!, `delete from storage.objects where name = '${path}'`)
+    expect((await db.query('select 1 from storage.objects where name = $1', [path])).rows).toHaveLength(1)
+
+    await claim(V[0]!, id)
+    expect((await as(M, `select decide_resolution('${id}', 'confirm', 'Checked on site') as s`)).rows).toEqual([{ s: 'RESOLVED' }])
+    const own = await issue()
+    await claim(M, own)
+    await expect(as(M, `select decide_resolution('${own}', 'confirm', 'Looks fine')`)).rejects.toThrow(/own_claim/)
+    await expect(as(M, `select decide_resolution('${await issue()}', 'confirm', 'Looks fine')`)).rejects.toThrow(/not_pending/)
+  })
+
+  it('records work started and escalations, for moderators only, and tells followers', async () => {
+    const id = await issue()
+    await as(V[0]!, `select * from toggle_support('${id}')`)
+    await expect(as(C, `select mark_in_progress('${id}')`)).rejects.toThrow(/forbidden/)
+    await expect(as(C, `select record_escalation('${id}', 'BBMP ward office')`)).rejects.toThrow(/forbidden/)
+    await expect(as(M, `select record_escalation('${id}', 'B')`)).rejects.toThrow(/invalid_input/)
+    await expect(as(M, `select record_escalation('${id}', 'BBMP', repeat('1', 61))`)).rejects.toThrow(/invalid_input/)
+    await as(M, `select record_escalation('${id}', 'BBMP Sahaaya', 'SAH-2026-1234', 'Filed with photos')`)
+    await as(M, `select mark_in_progress('${id}')`)
+    await expect(as(M, `select mark_in_progress('${id}')`)).rejects.toThrow(/not_open/)
+    const timeline = await as(null, `select kind, actor_role, authority, reference, note from issue_timeline('${id}') where kind in ('escalated', 'in_progress')`)
+    expect(timeline.rows).toEqual([
+      { kind: 'escalated', actor_role: 'moderator', authority: 'BBMP Sahaaya', reference: 'SAH-2026-1234', note: 'Filed with photos' },
+      { kind: 'in_progress', actor_role: 'moderator', authority: null, reference: null, note: null },
+    ])
+    expect(await notes(R, id)).toEqual(['issue_escalated', 'issue_in_progress'])
+    expect(await notes(V[0]!, id)).toEqual(['issue_escalated', 'issue_in_progress'])
+    expect(await notes(M, id)).toEqual([])
+    const logs = await db.query(`select action from public.audit_logs where details ->> 'issue_id' = $1 order by id`, [id])
+    expect(logs.rows).toEqual([{ action: 'issue_escalated' }, { action: 'issue_in_progress' }])
+  })
+
+  it('approves a report near a recently fixed problem as a recurrence and links both', async () => {
+    const old = await issue('APPROVED', 13.1, 77.5)
+    await as(V[0]!, `select * from toggle_support('${old}')`)
+    await claim(R, old)
+    await vote(V[1]!, old, true)
+    expect(await statusOf(old)).toBe('RESOLVED')
+
+    const report = async (lat: number, category = 'pothole') => {
+      const { rows } = await db.query<{ id: string }>(
+        `insert into public.issues (category, title, location, reporter_id)
+         values ($1, 'Pothole is back again', extensions.st_point(77.5, $2)::extensions.geography, $3) returning id`,
+        [category, lat, C],
+      )
+      return rows[0]!.id
+    }
+    const near = await report(13.1002) // about 22 m away
+    await as(M, `select moderate_issue('${near}', 'approve')`)
+    expect(await statusOf(near)).toBe('RECURRING')
+    expect((await db.query('select recurrence_of from public.issues where id = $1', [near])).rows).toEqual([{ recurrence_of: old }])
+    expect((await as(null, `select kind, related_issue from issue_timeline('${near}') where kind = 'recurrence_of'`)).rows).toEqual([{ kind: 'recurrence_of', related_issue: old }])
+    expect((await as(null, `select kind, related_issue from issue_timeline('${old}') where kind = 'recurred'`)).rows).toEqual([{ kind: 'recurred', related_issue: near }])
+    expect(await notes(C, near)).toEqual(['report_approved'])
+    expect((await notes(R, old)).slice(-1)).toEqual(['issue_recurred'])
+    expect((await notes(V[0]!, old)).slice(-1)).toEqual(['issue_recurred'])
+
+    const far = await report(13.1008) // about 90 m away
+    await as(M, `select moderate_issue('${far}', 'approve')`)
+    expect(await statusOf(far)).toBe('APPROVED')
+    const otherKind = await report(13.1001, 'garbage')
+    await as(M, `select moderate_issue('${otherKind}', 'approve')`)
+    expect(await statusOf(otherKind)).toBe('APPROVED')
+
+    // A problem that came back is never hidden as a duplicate of the fixed one.
+    const dup = await report(13.1001)
+    await expect(as(M, `select moderate_issue('${dup}', 'reject', 'Same pothole', p_duplicate_of => '${old}')`)).rejects.toThrow(/invalid_duplicate/)
+  })
+
+  it('limits claims to 5 a day per account', async () => {
+    const U = V[3]!
+    const before = (await db.query<{ n: number }>(
+      `select count(*)::int as n from public.resolution_claims where claimant_id = $1 and created_at > now() - interval '24 hours'`, [U])).rows[0]!.n
+    for (let i = before; i < 5; i++) await claim(U, await issue())
+    await expect(claim(U, await issue())).rejects.toThrow(/rate_limit/)
+  })
+
+  it('lists unresolved issues for follow-up, to moderators only', async () => {
+    await expect(as(C, 'select * from followup_queue()')).rejects.toThrow(/forbidden/)
+    await expect(as(null, 'select * from followup_queue()')).rejects.toThrow(/permission denied/)
+    const { rows } = await as(M, 'select status, open_since <= last_action_at as ordered from followup_queue(200)')
+    expect(rows.length).toBeGreaterThan(0)
+    expect(rows.every((r) => ['APPROVED', 'IN_PROGRESS', 'RECURRING', 'RESOLUTION_PENDING_VERIFICATION'].includes(r.status as string) && r.ordered)).toBe(true)
+  })
+
+  it('exposes only the timeline and claim state to signed-out visitors', async () => {
+    const { rows } = await db.query(`
+      select proname from pg_proc
+      where pronamespace = 'public'::regnamespace and has_function_privilege('anon', oid, 'execute')
+        and proname in ('claim_resolution', 'vote_resolution', 'mark_in_progress', 'record_escalation',
+          'decide_resolution', 'followup_queue', 'issue_timeline', 'resolution_state', 'my_contributions')
+      order by proname`)
+    expect(rows).toEqual([{ proname: 'issue_timeline' }, { proname: 'resolution_state' }])
+  })
+})

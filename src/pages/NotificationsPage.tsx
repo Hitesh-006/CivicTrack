@@ -10,7 +10,7 @@ import { formatDate } from '@/i18n/format'
 import type { AppNotification } from '@/lib/database.types'
 import { cn } from '@/lib/utils'
 
-/** Rejected reports and hidden comments are not public, so they link to the user's own pages. */
+/** Rejected reports and hidden comments are not public, so they link to the user's own pages; the rest open the issue. */
 function target(n: AppNotification) {
   if (n.kind === 'report_rejected') return '/my-reports'
   if (n.kind === 'comment_hidden' || !n.issue_id) return null

@@ -56,6 +56,13 @@ export type Options = {
   unread?: number
   flagged?: unknown[]
   contributions?: Record<string, number>
+  /** Result of issue_timeline. */
+  timeline?: unknown[]
+  /** Result of resolution_state (null = no open check). */
+  resolution?: Record<string, unknown> | null
+  /** Error text resolution calls fail with, e.g. 'cooldown'. */
+  resolutionError?: string
+  followup?: unknown[]
 }
 
 export async function mockSupabase(page: Page, options: Options = {}) {
@@ -160,7 +167,23 @@ export async function mockSupabase(page: Page, options: Options = {}) {
       case '/rest/v1/rpc/flagged_comments':
         return json(options.flagged ?? [])
       case '/rest/v1/rpc/my_contributions':
-        return json([options.contributions ?? { approved_reports: 0, supports_received: 0, comments_written: 0, supports_given: 0 }])
+        return json([options.contributions ?? { approved_reports: 0, supports_received: 0, comments_written: 0, supports_given: 0, fixes_confirmed: 0, verifications: 0 }])
+      case '/rest/v1/rpc/issue_timeline':
+        return json(options.timeline ?? [])
+      case '/rest/v1/rpc/resolution_state':
+        return json(options.resolution ? [options.resolution] : [])
+      case '/rest/v1/rpc/followup_queue':
+        return json(options.followup ?? [])
+      case '/rest/v1/rpc/claim_resolution':
+      case '/rest/v1/rpc/vote_resolution':
+      case '/rest/v1/rpc/mark_in_progress':
+      case '/rest/v1/rpc/record_escalation':
+      case '/rest/v1/rpc/decide_resolution':
+        if (options.resolutionError) return json({ code: 'P0001', message: options.resolutionError }, 400)
+        if (url.pathname.endsWith('claim_resolution')) return json('55555555-5555-4555-8555-555555555555')
+        if (url.pathname.endsWith('vote_resolution')) return json([{ status: 'RESOLUTION_PENDING_VERIFICATION', fixed_votes: 2, not_fixed_votes: 0 }])
+        if (url.pathname.endsWith('decide_resolution')) return json('RESOLVED')
+        return json(null)
       case '/rest/v1/rpc/moderate_issue':
         if (options.moderateError) return json({ code: 'P0001', message: options.moderateError }, 400)
         return json(body?.p_decision === 'approve' ? 'APPROVED' : 'REJECTED')

@@ -85,14 +85,16 @@ export async function markAllRead() {
 export async function fetchContributions() {
   const { data, error } = await requireSupabase().rpc('my_contributions')
   if (error) throw error
-  return data[0] ?? { approved_reports: 0, supports_received: 0, comments_written: 0, supports_given: 0 }
+  return data[0] ?? { approved_reports: 0, supports_received: 0, comments_written: 0, supports_given: 0, fixes_confirmed: 0, verifications: 0 }
 }
 
-/** Badges are earned only from verified work: approved reports and support from neighbours. */
+/** Badges are earned only from verified work: approved reports, support from neighbours, confirmed fixes. */
 export const badges = [
   { id: 'firstReport', metric: 'approved_reports', target: 1 },
   { id: 'watcher', metric: 'approved_reports', target: 5 },
   { id: 'champion', metric: 'approved_reports', target: 20 },
   { id: 'backed', metric: 'supports_received', target: 10 },
   { id: 'voice', metric: 'comments_written', target: 10 },
+  { id: 'fixSpotter', metric: 'fixes_confirmed', target: 1 },
+  { id: 'verifier', metric: 'verifications', target: 5 },
 ] as const

@@ -96,7 +96,17 @@ export type FlaggedComment = {
   reasons: FlagReason[]
 }
 
-export type NotificationKind = 'report_approved' | 'report_rejected' | 'new_comment' | 'comment_hidden'
+export type NotificationKind =
+  | 'report_approved'
+  | 'report_rejected'
+  | 'new_comment'
+  | 'comment_hidden'
+  | 'issue_in_progress'
+  | 'issue_escalated'
+  | 'resolution_claimed'
+  | 'issue_resolved'
+  | 'resolution_disputed'
+  | 'issue_recurred'
 
 export type AppNotification = {
   id: number
@@ -112,7 +122,61 @@ export type Contributions = {
   supports_received: number
   comments_written: number
   supports_given: number
+  fixes_confirmed: number
+  verifications: number
 }
+
+export type TimelineKind =
+  | 'reported'
+  | 'approved'
+  | 'recurrence_of'
+  | 'recurred'
+  | 'in_progress'
+  | 'escalated'
+  | 'resolution_claimed'
+  | 'resolution_confirmed'
+  | 'resolution_disputed'
+  | 'resolution_removed'
+
+export type ActorRole = 'system' | 'moderator' | 'reporter' | 'resident'
+
+export type TimelineEvent = {
+  kind: TimelineKind
+  created_at: string
+  actor_role: ActorRole
+  note: string | null
+  authority: string | null
+  reference: string | null
+  related_issue: string | null
+  image_paths: string[]
+}
+
+export type ResolutionState = {
+  claim_id: string
+  created_at: string
+  claimant_role: Exclude<ActorRole, 'system'>
+  note: string | null
+  image_paths: string[]
+  fixed_votes: number
+  not_fixed_votes: number
+  needed: number
+  my_vote: boolean | null
+  is_my_claim: boolean
+}
+
+export type FollowupItem = {
+  id: string
+  title: string
+  category: IssueCategory
+  severity: number | null
+  status: IssueStatus
+  open_since: string
+  last_action_at: string
+  support_count: number
+  escalation_count: number
+}
+
+export type ClaimDecision = 'confirm' | 'dispute' | 'remove'
 
 export type DuplicateCandidate = {
   id: string
@@ -190,6 +254,20 @@ export type Database = {
       unread_notification_count: { Args: Record<never, never>; Returns: number }
       mark_notifications_read: { Args: Record<never, never>; Returns: undefined }
       my_contributions: { Args: Record<never, never>; Returns: Contributions[] }
+      issue_timeline: { Args: { p_issue: string }; Returns: TimelineEvent[] }
+      resolution_state: { Args: { p_issue: string }; Returns: ResolutionState[] }
+      claim_resolution: { Args: { p_issue: string; p_note: string | null; p_image_paths: string[] }; Returns: string }
+      vote_resolution: {
+        Args: { p_issue: string; p_fixed: boolean }
+        Returns: { status: IssueStatus; fixed_votes: number; not_fixed_votes: number }[]
+      }
+      mark_in_progress: { Args: { p_issue: string; p_note?: string | null }; Returns: undefined }
+      record_escalation: {
+        Args: { p_issue: string; p_authority: string; p_reference?: string | null; p_note?: string | null }
+        Returns: undefined
+      }
+      decide_resolution: { Args: { p_issue: string; p_decision: ClaimDecision; p_note: string }; Returns: IssueStatus }
+      followup_queue: { Args: { p_limit?: number }; Returns: FollowupItem[] }
       moderation_queue: { Args: { p_limit?: number }; Returns: QueueItem[] }
       moderation_history: { Args: { p_limit?: number }; Returns: Decision[] }
       duplicate_candidates: { Args: { p_issue: string }; Returns: DuplicateCandidate[] }

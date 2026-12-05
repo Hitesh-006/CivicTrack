@@ -16,7 +16,8 @@
     "explore": "Explore",
     "systemStatus": "System status",
     "kmUnit": "km",
-    "mUnit": "m"
+    "mUnit": "m",
+    "cancel": "Cancel"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -496,7 +497,14 @@
     "hideComment": "Hide comment",
     "keepComment": "Keep it",
     "commentHidden": "Comment hidden. Its author has been told.",
-    "commentKept": "Comment kept and its reports cleared."
+    "commentKept": "Comment kept and its reports cleared.",
+    "resolvedNotDuplicate": "A nearby report was fixed earlier. If this is the same problem back again, approve it: it will be linked as a recurrence.",
+    "followupTab": "Follow-up",
+    "followupIntro": "Open issues, longest without any recorded action first. Issues open more than {{n}} days are overdue: consider escalating them.",
+    "followupEmpty": "No open issues.",
+    "openDays": "Days open: {{n}}",
+    "quietDays": "Days since last action: {{n}}",
+    "escalations": "Escalations: {{n}}"
   },
   "issue": {
     "reporterBadge": "Reporter",
@@ -547,7 +555,13 @@
       "report_approved": "Your report “{{title}}” was approved and is on the public map.",
       "report_rejected": "Your report “{{title}}” was not approved. See the moderator’s reason.",
       "new_comment": "New comments on your report “{{title}}”.",
-      "comment_hidden": "A moderator hid one of your comments on “{{title}}” because it broke the community rules."
+      "comment_hidden": "A moderator hid one of your comments on “{{title}}” because it broke the community rules.",
+      "issue_in_progress": "Work has started on “{{title}}”.",
+      "issue_escalated": "“{{title}}” was escalated to an authority.",
+      "resolution_claimed": "Someone says “{{title}}” is fixed. Can you confirm?",
+      "issue_resolved": "“{{title}}” is resolved. The fix was confirmed.",
+      "resolution_disputed": "Your fix claim on “{{title}}” was not confirmed.",
+      "issue_recurred": "“{{title}}” was fixed, but the problem has been reported again."
     }
   },
   "contributions": {
@@ -579,7 +593,112 @@
       "voice": {
         "name": "Community voice",
         "how": "{{value}} of {{target}} comments"
+      },
+      "fixSpotter": {
+        "name": "Fix spotter",
+        "how": "{{value}} of {{target}} confirmed fix"
+      },
+      "verifier": {
+        "name": "Trusted verifier",
+        "how": "{{value}} of {{target}} fix checks that matched the outcome"
       }
-    }
+    },
+    "fixes_confirmed": "Fixes confirmed",
+    "verifications": "Accurate fix checks"
+  },
+  "history": {
+    "title": "History",
+    "kinds": {
+      "reported": "Reported",
+      "approved": "Checked and published",
+      "recurrence_of": "The problem came back after an earlier fix at this spot",
+      "recurred": "Reported again after the fix",
+      "in_progress": "Work started",
+      "escalated": "Escalated to an authority",
+      "resolution_claimed": "Marked as fixed; neighbours asked to confirm",
+      "resolution_confirmed": "Fix confirmed: resolved",
+      "resolution_disputed": "Fix not confirmed: still there",
+      "resolution_removed": "Fix claim removed by a moderator"
+    },
+    "roles": {
+      "system": "CivicTrack, automatically",
+      "moderator": "A moderator",
+      "reporter": "The reporter",
+      "resident": "A resident"
+    },
+    "byWhen": "{{who}}, {{date}}",
+    "escalatedTo": "Filed with {{authority}}",
+    "escalatedRef": "Filed with {{authority}}, complaint number {{reference}}",
+    "openNewReport": "See the new report",
+    "openEarlier": "See the earlier issue",
+    "afterPhotoAlt": "After-repair photo {{n}} of {{title}}"
+  },
+  "resolution": {
+    "title": "Progress",
+    "openFor": "Days open: {{n}}",
+    "overdue": "Overdue. Days open: {{n}}",
+    "resolvedOn": "Resolved on {{date}}. Days it was open: {{n}}",
+    "cameBack": "Came back after a fix: {{n}}×",
+    "claimedBy": "{{who}} says this is fixed ({{date}})",
+    "confirmations": "Fixed: {{n}} of {{needed}} needed. Still there: {{no}}.",
+    "rule": "It is marked resolved when {{needed}} neighbours confirm, with no more than half as many saying it is still there. The reporter’s answer settles it.",
+    "reporterDecides": "You reported this issue, so your answer settles it.",
+    "yourClaim": "You said this is fixed. Neighbours are being asked to check.",
+    "ask": "Have you seen this spot recently? Is it fixed?",
+    "askReporter": "You reported this. Is it really fixed?",
+    "yesFixed": "Yes, it’s fixed",
+    "notFixed": "No, still there",
+    "canChange": "Thanks. You can change your answer while the check is open.",
+    "claimOpen": "Mark as fixed",
+    "claimTitle": "Tell neighbours it is fixed",
+    "claimIntro": "Add at least one photo taken after the repair. Neighbours and the reporter are asked to confirm before it is marked resolved.",
+    "photoRequired": "Add at least one photo of the repaired spot.",
+    "claimNote": "What changed? (optional)",
+    "noteLength": "Write between 3 and 500 characters, or leave it empty.",
+    "claimSend": "Send for confirmation",
+    "sending": "Sending…",
+    "loadError": "Could not load this issue’s progress.",
+    "isItBack": "Has the problem come back?",
+    "reportAgain": "Report it again",
+    "errors": {
+      "already_claimed": "Someone has already marked this as fixed. Answer their check instead.",
+      "not_open": "This issue is not open any more.",
+      "own_claim": "You cannot confirm your own claim.",
+      "not_pending": "This check has already been settled.",
+      "cooldown": "Your earlier claim on this issue was not confirmed. You can try again 7 days after it was turned down.",
+      "rate_limit": "You have reached today’s limit. Try again tomorrow.",
+      "reason_required": "Give a reason.",
+      "forbidden": "Only moderators can do that.",
+      "not_found": "This issue is no longer available.",
+      "photo": "A photo could not be used. Use photos you took yourself and try again.",
+      "invalid": "Check the text: it is too short or too long.",
+      "unknown": "That did not work. Check your connection and try again."
+    },
+    "mod": {
+      "title": "Moderator actions",
+      "resolved": "This issue is resolved. If the problem comes back, a new report here is linked to it automatically.",
+      "progress": "Work started",
+      "escalate": "Record an escalation",
+      "decide": "Settle the fix check",
+      "escalateHint": "CivicTrack does not contact authorities. Record a complaint you filed yourself, for example on BBMP Sahaaya, so residents can follow it.",
+      "authority": "Filed with",
+      "reference": "Complaint number (optional)",
+      "note": "Note (optional, public)",
+      "noteHint": "Shown publicly on the history. Do not include personal details.",
+      "reason": "Reason (public)",
+      "reasonHint": "Required. Shown publicly on the history.",
+      "invalid": "Fill in the required fields. Notes must be 3 to 500 characters.",
+      "progressSave": "Record work started",
+      "escalateSave": "Save escalation",
+      "decisions": {
+        "confirm": "Confirm fixed",
+        "dispute": "Not fixed",
+        "remove": "Remove claim and hide its photos"
+      },
+      "progressDone": "Recorded: work started.",
+      "escalateDone": "Escalation recorded.",
+      "decideDone": "Fix check settled."
+    },
+    "photosLabel": "Photos of the repaired spot (1 to {{max}})"
   }
 }

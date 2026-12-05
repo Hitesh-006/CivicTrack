@@ -58,7 +58,7 @@
 - [x] Browser tests for switching, persistence and no horizontal overflow in each language
 - [x] Native-speaker review of the seven non-English files (they are AI-written; the app says so on screen)
 
-## Phase 6 — Moderation (complete)
+## Phase 6 — Moderation (awaiting live verification)
 
 - [x] `moderate_issue()` is the only way a report leaves pending review: approve (with category/severity correction) or reject with a reason shown to the reporter
 - [x] Reports decided once only (row lock); moderators cannot judge their own reports
@@ -70,7 +70,7 @@
 - [x] 12 database tests, 7 deliberate-break checks caught; 6 browser tests; all 8 languages
 - [x] Migration applied to the hosted project; approve and reject checked by you with two accounts
 
-## Phase 7 — Community participation (complete)
+## Phase 7 — Community participation (awaiting live verification)
 
 - [x] Public issue page `/issues/:id` with photos, status and comments; reporter identity never shown
 - [x] Supports: one per account, can be withdrawn, not on your own report, 100 a day
@@ -81,12 +81,28 @@
 - [x] 14 database tests, 12 deliberate-break checks caught; 7 browser tests; all 8 languages
 - [x] Migration applied to the hosted project; checked by you with two accounts
 
-## Phases 8–12
+## Phase 8 — Verified resolution, recurrence and escalation history (awaiting live verification)
+
+- [x] Any signed-in resident can mark an open issue as fixed with 1–4 "after" photos (5 claims a day; a week's wait after a claim on that issue is turned down)
+- [x] Neighbours answer "fixed / still there": 3 confirmations resolve it (1 when the reporter or a moderator made the claim), with no more than half as many "still there"; the reporter's answer settles it; 3 "still there" send it back to its previous status
+- [x] Moderators can confirm, dispute or remove a claim with a public reason; removing hides its photos
+- [x] Moderators record "work started" and escalations (authority and complaint number). CivicTrack does not contact any authority itself
+- [x] Recurrence: a report approved within 50 m of a same-category issue resolved in the last year becomes RECURRING and both issues link to each other; such a report cannot be rejected as a duplicate of the fixed one
+- [x] Public history on each issue page (people shown only by role), days open, overdue after 30 days, times the problem came back; "Report it again" opens the report form at the same spot
+- [x] Moderation "Follow-up" tab: open issues, longest without action first
+- [x] Six new notification types for the reporter and supporters; two new badges (Fix spotter, Trusted verifier)
+- [x] 14 database tests, 20 deliberate-break checks caught; 10 browser tests; all 8 languages
+- [ ] Migration applied to the hosted project; checked by you with three accounts
+
+## Phases 9–12
 
 Not started.
 
 ## Known limitations
 
+- "After" photos are public as soon as a claim is made, before anyone checks them; moderators can remove a claim and its photos. Location of a claim photo is not verified (EXIF is stripped for privacy).
+- Recurrence uses distance and category only (50 m, one year); road-segment matching comes with the road-segment analysis phase.
+- Escalations are records of complaints filed elsewhere; there is no integration with BBMP Sahaaya or other systems.
 - Ward and locality boundaries are not loaded (no verified, licensed dataset chosen yet); `localities` is empty.
 - Roles are granted with SQL (see README); there is no role-management screen yet.
 - A rejected report cannot be appealed or edited; the resident can submit a corrected report.

@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { Notice } from '@/components/Notice'
 import { Button, buttonVariants } from '@/components/ui/button'
 import type { Place } from '@/features/geo/geoapify'
@@ -20,9 +20,11 @@ export function ReportPage() {
   const queryClient = useQueryClient()
   const geoKey = env.ok ? env.geoapifyKey : null
   const form = useRef<HTMLFormElement>(null)
+  // "Report it again" on a resolved issue opens this page at the same spot and category.
+  const again = (useLocation().state as { again?: { lat: number; lng: number; category: string } } | null)?.again
   const [photos, setPhotos] = useState<Photo[]>([])
-  const [lat, setLat] = useState('')
-  const [lng, setLng] = useState('')
+  const [lat, setLat] = useState(again ? String(again.lat) : '')
+  const [lng, setLng] = useState(again ? String(again.lng) : '')
   const [placeLabel, setPlaceLabel] = useState('')
   const [errors, setErrors] = useState<Partial<Record<string, string>>>({})
   const [sentTitle, setSentTitle] = useState<string | null>(null)
@@ -83,7 +85,7 @@ export function ReportPage() {
           <select
             id="category"
             name="category"
-            defaultValue=""
+            defaultValue={again && (categories as readonly string[]).includes(again.category) ? again.category : ''}
             aria-invalid={errors.category ? true : undefined}
             aria-describedby={errors.category ? 'category-error' : undefined}
             className={fieldClass}

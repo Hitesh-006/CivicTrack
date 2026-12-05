@@ -6,10 +6,10 @@ import { MAX_PHOTOS } from './schemas'
 
 export type Photo = PreparedPhoto & { id: string; previewUrl: string }
 
-type Props = { photos: Photo[]; onChange: (photos: Photo[]) => void }
+type Props = { photos: Photo[]; onChange: (photos: Photo[]) => void; label?: string }
 
 /** Photos are shrunk in the browser before upload; only the shrunk copy leaves the device. */
-export function PhotoPicker({ photos, onChange }: Props) {
+export function PhotoPicker({ photos, onChange, label }: Props) {
   const { t } = useTranslation()
   const inputId = useId()
   const input = useRef<HTMLInputElement>(null)
@@ -56,7 +56,7 @@ export function PhotoPicker({ photos, onChange }: Props) {
   return (
     <div>
       <label htmlFor={inputId} className="block text-sm font-medium">
-        {t('photos.label', { max: MAX_PHOTOS })}
+        {label ?? t('photos.label', { max: MAX_PHOTOS })}
       </label>
       <input
         ref={input}

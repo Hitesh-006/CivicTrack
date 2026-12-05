@@ -14,8 +14,8 @@ export function Contributions() {
   return (
     <section aria-labelledby="contrib-title" className="space-y-3">
       <h2 id="contrib-title" className="text-lg font-semibold">{t('contributions.title')}</h2>
-      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {(['approved_reports', 'supports_received', 'comments_written', 'supports_given'] as const).map((key) => (
+      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        {(['approved_reports', 'supports_received', 'comments_written', 'supports_given', 'fixes_confirmed', 'verifications'] as const).map((key) => (
           <div key={key} className="rounded-xl border bg-card px-3 py-2 text-center">
             <dd className="text-xl font-bold">{c[key]}</dd>
             <dt className="text-xs text-muted-foreground">{t(`contributions.${key}`)}</dt>

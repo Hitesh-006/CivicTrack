@@ -34,4 +34,8 @@ caller's rights, so Row Level Security still hides pending and rejected issues. 
   `audit_logs` as `issue_approved` / `issue_rejected`.
 - Phase 7 adds `issue_supports`, `issue_comments`, `comment_flags` and `notifications`. None is granted to the API roles;
   all access is through functions. Triggers `issues_notify_decision` and `issue_comments_notify` create notifications.
+- Phase 8 adds `issues.resolved_at` and `issues.recurrence_of`, and tables `resolution_claims`, `resolution_photos`,
+  `resolution_votes` and `issue_events` (the public history; `actor_id` is never exposed). None is granted to the API
+  roles. Trigger `issues_detect_recurrence` turns an approval near a recently resolved same-category issue into
+  RECURRING; `issues_approval_events` writes the first history events.
 - Other planned tables are added in the phase that needs them.

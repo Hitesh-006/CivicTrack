@@ -37,6 +37,12 @@
   All access is through functions that check sign-in (anonymous-auth accounts refused), that the issue is public,
   ownership and daily limits. Notifications are created only by database triggers. Comment authors are shown by display
   name; reporters are never identified on the public issue page (only a "Reporter" label on their own comments).
+- Verified resolution (Phase 8): claims, votes and timeline events are not readable or writable through the table API.
+  Claims need a real signed-in account and 1–4 of the caller's own unused uploads; the claimant cannot answer their own
+  claim; claims (5 a day) and answers (100 a day) are limited; the issue row is locked while a claim or answer is
+  processed. Status changes to IN_PROGRESS, RESOLUTION_PENDING_VERIFICATION and RESOLVED happen only inside these
+  functions. The public history shows a role (reporter, resident, moderator), never a person. Removed claims stop their
+  photos being readable. Moderator actions are written to `audit_logs`.
 - Signed photo links last 10 minutes.
 
 - Route guards and the reset-page check are interface behaviour. The database and Supabase Auth

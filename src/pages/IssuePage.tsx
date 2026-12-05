@@ -17,6 +17,7 @@ import {
 } from '@/features/community/api'
 import { CategoryDisc, StatusChip } from '@/features/issues/IssueBadges'
 import { signedPhotoUrls } from '@/features/reports/api'
+import { ProgressSection } from '@/features/resolution/ProgressSection'
 import { currentLanguage } from '@/i18n'
 import { formatDate } from '@/i18n/format'
 import type { FlagReason, IssueComment } from '@/lib/database.types'
@@ -234,6 +235,8 @@ export function IssuePage() {
           {support.isError && <Notice tone="error">{t(errorKey(support.error))}</Notice>}
         </div>
       </article>
+
+      <ProgressSection issue={data} signedIn={signedIn} onChanged={refresh} />
 
       <section className="mt-8" aria-labelledby="comments-title">
         <h2 id="comments-title" className="text-xl font-semibold">

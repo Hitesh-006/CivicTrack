@@ -125,3 +125,14 @@ test("reporters see the moderator's reason on their rejected report", async ({ p
   await expect(page.getByText("Moderator's note:")).toBeVisible()
   await expect(page.getByText('This was already reported and is on the public map.')).toBeVisible()
 })
+
+test('a report near a fixed issue cannot be hidden as its duplicate; approving links it as a recurrence', async ({ page }) => {
+  const fixed = { ...original, id: '33333333-3333-4333-8333-333333333333', title: 'Pothole fixed in October', status: 'RESOLVED' }
+  await mockSupabase(page, { roles: ['moderator'], queue: [pending], duplicates: [original, fixed] })
+  await logIn(page)
+  await page.goto('/moderation')
+  await page.getByRole('button', { name: 'Reject…' }).click()
+  const select = page.getByLabel('Duplicate of (optional)')
+  await expect(select.locator('option')).toHaveText(['Not a duplicate', original.title])
+  await expect(page.getByText('If this is the same problem back again, approve it: it will be linked as a recurrence.')).toBeVisible()
+})
