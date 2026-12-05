@@ -58,7 +58,7 @@
 - [x] Browser tests for switching, persistence and no horizontal overflow in each language
 - [x] Native-speaker review of the seven non-English files (they are AI-written; the app says so on screen)
 
-## Phase 6 — Moderation (awaiting live verification)
+## Phase 6 — Moderation (complete)
 
 - [x] `moderate_issue()` is the only way a report leaves pending review: approve (with category/severity correction) or reject with a reason shown to the reporter
 - [x] Reports decided once only (row lock); moderators cannot judge their own reports
@@ -68,7 +68,7 @@
 - [x] Reporters see the moderator's note and duplicate notice on My reports
 - [x] Moderation link shown only to moderators and admins; the database checks the role on every call
 - [x] 12 database tests, 7 deliberate-break checks caught; 6 browser tests; all 8 languages
-- [ ] Migration applied to the hosted project; approve and reject checked by you with two accounts
+- [x] Migration applied to the hosted project; approve and reject checked by you with two accounts
 
 ## Phases 7–12
 
