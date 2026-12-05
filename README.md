@@ -2,7 +2,7 @@
 
 From reporting civic problems to understanding neighbourhood health.
 
-**Status:** Phase 9 (neighbourhood and surveys). My neighbourhood shows a Civic Health Index worked out from public reports around your home place, with the formula on the page; moderators run short area surveys with anonymous totals. Earlier: Phase 8 (verified resolution). Residents report issues; moderators review them; neighbours support and comment on the public issue page. An issue is marked resolved only after neighbours confirm an "after" photo, problems that come back are linked to the earlier fix, and each issue has a public history including escalations recorded by moderators. See IMPLEMENTATION_PROGRESS.md.
+**Status:** Close the loop (complaints, sharing, report cards) on top of Phase 9 and the ward and district map. Each issue page prepares a complaint for the official channel (WhatsApp, phone or portal, with checked numbers for Bengaluru and Karnataka) and lets residents record the complaint number in public, never with their name; issues and areas can be shared on WhatsApp as text or as an image; every ward and district has a public report card at /areas. Karnataka's 31 districts colour the map wherever wards are not loaded. Official ward boundaries (Greater Bengaluru, 369 wards) colour the map and give each ward its own Civic Health Index; admins manage roles in the app; residents can edit, withdraw or correct their reports. Phase 9 (neighbourhood and surveys): My neighbourhood shows a Civic Health Index worked out from public reports around your home place, with the formula on the page; moderators run short area surveys with anonymous totals. Earlier: Phase 8 (verified resolution). Residents report issues; moderators review them; neighbours support and comment on the public issue page. An issue is marked resolved only after neighbours confirm an "after" photo, problems that come back are linked to the earlier fix, and each issue has a public history including escalations recorded by moderators. See IMPLEMENTATION_PROGRESS.md.
 
 ## Run locally
 
@@ -72,11 +72,19 @@ No issues exist until Phase 5. To see markers, add approved test issues in the S
   `http://localhost:5173/auth/callback` and `http://localhost:5173/reset-password`.
 - Email provider: keep "Confirm email" on, set minimum password length to 8,
   and turn on "Secure password change" if offered.
-- The built-in email service only reaches your Supabase team members, about 2 emails per hour.
+- The built-in email service only reaches your Supabase team members, 2 emails per hour for the whole project.
+  "Too many email requests" when registering means this limit. For real users, connect a free SMTP service
+  (for example Brevo; check its current free plan) under Authentication > Emails > SMTP Settings, then raise
+  "Rate limit for sending emails" under Authentication > Rate Limits.
+- Authentication > Rate Limits > "Rate limit for sign-ups and sign-ins": 30 per 5 minutes per IP by default.
+  10 is enough for real people and slows down scripted sign-ups; keep Turnstile on as well.
 
 ## Granting a role
 
-Run in the SQL Editor (never from the app). The change is written to `audit_logs`.
+Admins do this in the app: **Team and roles** in the sidebar. Enter the person's account email and pick
+Moderator or Admin; remove a role with **Remove**. You cannot remove your own admin role.
+
+The very first admin has to be created once in the SQL Editor (never from the app). Every change is written to `audit_logs`.
 
     insert into public.user_roles (user_id, role)
     select id, 'admin' from auth.users where email = 'you@example.com';
@@ -87,6 +95,56 @@ own reports, so test with a second account. To remove a role:
 
     delete from public.user_roles
     where role = 'moderator' and user_id = (select id from auth.users where email = 'them@example.com');
+
+## Ward boundaries
+
+The map and My neighbourhood use official ward boundaries where they are loaded. Bengaluru uses the
+Greater Bengaluru Authority's final 369 wards (notified 19 Nov 2025), published as Public Domain on
+OpenCity (data.opencity.in, dataset "GBA Wards Delimitation 2025", file "GBA Final Wards Map With Population - Dec 2025").
+They are already in `supabase/migrations/20261210130000_gba2025_wards.sql`, with Kannada names. To load or update wards from a KML file:
+
+    node scripts/import-wards.mjs path\to\wards.kml
+
+It prints the fields it found and the first wards, refuses to write anything if a ward has no name or
+shape, and otherwise writes a migration in `supabase/migrations/`. Then `npx supabase@3.4.0 db push --remote`.
+Existing reports are linked to their wards automatically. Options: `--city`, `--state`, `--prefix`
+(ward code prefix, default `GBA2025`), `--valid-from`, `--source`. Outside loaded wards the map colours districts.
+
+## District boundaries
+
+Outside wards the map colours whole districts. All 31 Karnataka districts are in
+`supabase/migrations/20261211130000_karnataka_districts.sql` (Local Government Directory boundaries, CC0, from
+github.com/ramSeraph/indian_admin_boundaries, with current names and Kannada names from `scripts/data/karnataka-districts.json`).
+To add another state, download `LGD_Districts.geojsonl` from that repository's releases, write a names file like the
+Karnataka one, and run:
+
+    node scripts/import-districts.mjs path\to\LGD_Districts.geojsonl scripts\data\your-state.json
+
+Then `npx supabase@3.4.0 db push --remote`. Outside loaded districts the map shows squares.
+
+## Official complaint channels
+
+The numbers and websites offered on issue pages are in the `authority_channels` table, loaded by
+`supabase/migrations/20261212120000_close_the_loop.sql`. Each row has the page it was checked against
+(`source_url`) and the date (`checked_on`). Channels apply to a city with wards (`scope = 'city'`, place = the
+ward city, e.g. `Bengaluru`), a district (`scope = 'district'`, place = the district code, e.g. `KA-542`) or a state
+(`scope = 'state'`), optionally only for some categories. To fix a number or add a city, write a new migration, for example:
+
+    update public.authority_channels set value = '919480685700', checked_on = '2027-01-10',
+      source_url = 'https://…' where scope = 'city' and place = 'Bengaluru' and kind = 'whatsapp';
+
+Only add numbers you have checked on an official or news source, and keep the source link. CivicTrack never
+sends complaints itself; residents send them and record the complaint number.
+
+## Nightly photo cleanup
+
+Photos uploaded but never attached to a report or fix claim (for example, the tab was closed) are deleted
+after a day by `.github/workflows/cleanup.yml`, which runs `scripts/cleanup-orphans.mjs` every night.
+It needs two repository secrets (GitHub > Settings > Secrets and variables > Actions):
+`SUPABASE_URL` (your project URL) and `SUPABASE_SERVICE_ROLE_KEY` (Supabase > Project Settings > API keys,
+the secret/service_role key). The key stays in GitHub; never put it in `.env` files or in the app.
+Without the secrets the job does nothing and still succeeds. Run it by hand from the Actions tab
+("Run workflow"), or locally with `--dry-run` to only count.
 
 ## Tests
 

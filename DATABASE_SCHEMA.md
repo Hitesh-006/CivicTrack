@@ -40,4 +40,15 @@ caller's rights, so Row Level Security still hides pending and rejected issues. 
   RECURRING; `issues_approval_events` writes the first history events.
 - Phase 9 adds `surveys`, `survey_questions`, `survey_responses` (who answered) and `survey_answers` (values only,
   no user id). None is granted to the API roles. `area_health` and `area_trend` compute figures on the fly.
+- `wards` (official boundaries, simplified `outline` and `bbox` filled by a trigger) and `issues.ward_id`
+  (set by the `issues_ward` trigger). `wards.name_local` / `corporation_local` / `local_lang` hold names in the local
+  language (Kannada for Bengaluru). `issues.resubmissions` counts corrections of a rejected report.
+- `districts` (official boundaries with `lgd_code`, local-language name, simplified `outline`,
+  `outline_outside_wards` = the district minus its loaded wards, and `bbox`) and `issues.district_id` (set by the
+  `issues_district` trigger). `private.refresh_district_outlines()` recomputes the cut-out after wards change.
+- `authority_channels` (official WhatsApp numbers, phone numbers, portals and emails per city, district or state,
+  optional categories, `source_url` and `checked_on`) and `complaints` (issue, filer, `filer_role`, authority, optional
+  channel, complaint number, `filed_on`, `status`: filed / acknowledged / authority_closed / rejected). Both closed to
+  the API roles. `issue_events` gains kinds `complaint_filed` and `complaint_updated`, a `detail` column (what the
+  authority did) and `complaint_id` (removing a complaint removes its history entries).
 - Other planned tables are added in the phase that needs them.

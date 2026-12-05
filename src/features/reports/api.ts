@@ -1,4 +1,5 @@
 import { requireSupabase } from '@/lib/supabase'
+import type { IssueCategory } from '@/lib/database.types'
 import type { ReportInput } from './schemas'
 import type { PreparedPhoto } from './images'
 
@@ -68,4 +69,45 @@ export async function signedPhotoUrls(paths: string[]): Promise<Record<string, s
   const urls: Record<string, string> = {}
   for (const row of data) if (row.path && row.signedUrl) urls[row.path] = row.signedUrl
   return urls
+}
+
+export type EditFailure = 'not_editable' | 'resubmit_limit' | 'is_duplicate' | 'too_many_pending' | 'invalid' | 'unknown'
+
+export class EditError extends Error {
+  readonly kind: EditFailure
+  constructor(kind: EditFailure) {
+    super(kind)
+    this.kind = kind
+  }
+}
+
+function editFailure(error: unknown): never {
+  const text = typeof error === 'object' && error !== null && 'message' in error ? String(error.message) : ''
+  for (const kind of ['not_editable', 'resubmit_limit', 'is_duplicate', 'too_many_pending'] as const) {
+    if (text.includes(kind)) throw new EditError(kind)
+  }
+  throw new EditError(text.includes('invalid_input') ? 'invalid' : 'unknown')
+}
+
+export type ReportEdit = { category: IssueCategory; title: string; description: string; severity: number | null }
+
+/** Corrects a pending report, or corrects a rejected one and sends it back for review. */
+export async function editMyReport(id: string, edit: ReportEdit) {
+  const { data, error } = await requireSupabase().rpc('edit_my_report', {
+    p_issue: id,
+    p_category: edit.category,
+    p_title: edit.title.trim(),
+    p_description: edit.description.trim() || null,
+    p_severity: edit.severity,
+  })
+  if (error) editFailure(error)
+  return data
+}
+
+/** Deletes a pending or rejected report, then its photos (allowed once they are no longer attached). */
+export async function withdrawMyReport(id: string) {
+  const supabase = requireSupabase()
+  const { data, error } = await supabase.rpc('withdraw_my_report', { p_issue: id })
+  if (error) editFailure(error)
+  if (data && data.length > 0) await supabase.storage.from(BUCKET).remove(data).catch(() => undefined)
 }

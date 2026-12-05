@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { GeoSearchError, homeLabel, searchPlaces, toPlace } from './geoapify'
+import { describe, expect, it, vi } from 'vitest'
+import { GeoSearchError, homeLabel, reverseGeocode, searchPlaces, toPlace } from './geoapify'
 
 const good = {
   place_id: 'abc',
@@ -83,5 +83,21 @@ describe('searchPlaces', () => {
   it('reports a network failure', async () => {
     const fetcher: typeof fetch = async () => Promise.reject(new TypeError('offline'))
     await expect(searchPlaces('abc', { apiKey: 'k', fetcher })).rejects.toMatchObject({ kind: 'network' })
+  })
+})
+
+describe('reverseGeocode', () => {
+  const reply = (body: unknown, status = 200) => vi.fn(async () => new Response(JSON.stringify(body), { status }))
+  it('suggests a short address without country or postcode', async () => {
+    const fetcher = reply({ results: [{ place_id: 'r1', formatted: '9th Main Road, Jayanagar, Bengaluru, 560041, India', lat: 12.93, lon: 77.58, country_code: 'in' }] })
+    expect(await reverseGeocode(12.93, 77.58, { apiKey: 'k', fetcher })).toBe('9th Main Road, Jayanagar, Bengaluru')
+    const url = new URL(String((fetcher.mock.calls[0] as unknown[])[0]))
+    expect(url.pathname).toBe('/v1/geocode/reverse')
+    expect([url.searchParams.get('lat'), url.searchParams.get('lon')]).toEqual(['12.93', '77.58'])
+  })
+  it('gives nothing on errors or odd answers', async () => {
+    expect(await reverseGeocode(1, 2, { apiKey: 'k', fetcher: reply({}, 429) })).toBeNull()
+    expect(await reverseGeocode(1, 2, { apiKey: 'k', fetcher: reply({ results: [{ nonsense: true }] }) })).toBeNull()
+    expect(await reverseGeocode(1, 2, { apiKey: 'k', fetcher: vi.fn(async () => { throw new Error('offline') }) })).toBeNull()
   })
 })

@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { Eye, History, Gauge, type LucideIcon } from 'lucide-react'
 import { ExampleCards } from '@/components/ExampleCards'
 import { RoadTimeline } from '@/components/RoadTimeline'
-import { buttonVariants } from '@/components/ui/button'
+import { buttonVariants } from '@/components/ui/button-variants'
 import { useAuth } from '@/features/auth/context'
 import { cn } from '@/lib/utils'
 

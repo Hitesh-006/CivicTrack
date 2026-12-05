@@ -47,6 +47,18 @@
   Survey tables are closed to the API roles. Only moderators create or close surveys (logged in `audit_logs`). Answers
   are stored in a table with no user id or time; a separate table records who answered, only to prevent double answers.
   Results are totals, released only after 5 answers. A resident's home place is never shown to others.
+- Complaints: CivicTrack never contacts an authority. Complaint records are written only through
+  `record_complaint` / `update_complaint` / `remove_complaint`, which check sign-in, ownership, issue status, input
+  format and a daily limit in the database. The person who filed is never exposed (only "a resident", "the reporter"
+  or "a moderator"). Official channels are written only by migrations, each with its source and check date. Share
+  images are drawn in the browser from public data on the page; nothing is uploaded.
+- Districts: district data and links are written only by migrations and a trigger; the table is closed to the API roles and read only through `district_outlines` / `district_stats`, which return public counts of approved reports.
+- Wards and account tools: ward data and links are written only by migrations and a trigger. Role changes go
+  through `grant_role` / `revoke_role` (admins only; own admin role cannot be removed) and are logged by the
+  existing trigger; `staff_list` shows emails to admins only. Report editing and withdrawal check ownership and
+  status in the database; withdrawal deletes the issue, then the owner deletes the now-unattached photos.
+  `orphan_photos` is executable only with the server key, used by the nightly GitHub Actions job; the key is a
+  GitHub secret and never reaches the browser.
 - Signed photo links last 10 minutes.
 
 - Route guards and the reset-page check are interface behaviour. The database and Supabase Auth

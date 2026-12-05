@@ -29,6 +29,8 @@ export const tinyPng = Buffer.from(
 )
 
 export type Options = {
+  districtShapes?: unknown[]
+  districtStats?: unknown[]
   loginError?: string
   logoutFails?: boolean
   issues?: unknown[]
@@ -64,11 +66,29 @@ export type Options = {
   resolutionError?: string
   followup?: unknown[]
   health?: Record<string, unknown>
+  /** Result of area_grid (the zoomed-out map). */
+  cells?: unknown[]
+  wardShapes?: unknown[]
+  wardStats?: unknown[]
+  /** Ward containing the home place (ward_for_point). */
+  homeWard?: Record<string, unknown> | null
+  staff?: unknown[]
+  /** Error text team, edit and withdraw calls fail with, e.g. 'not_found'. */
+  actionError?: string
   trend?: unknown[]
   surveys?: unknown[]
   surveyResults?: unknown[]
   /** Error text survey calls fail with, e.g. 'already_answered'. */
   surveyError?: string
+  /** issue_place: the ward and district of the issue page's issue. */
+  place?: Record<string, unknown> | null
+  channels?: unknown[]
+  complaints?: unknown[]
+  /** Error text complaint calls fail with, e.g. 'duplicate'. */
+  complaintError?: string
+  areaCard?: Record<string, unknown> | null
+  areaIndex?: unknown[]
+  coverage?: unknown[]
 }
 
 export async function mockSupabase(page: Page, options: Options = {}) {
@@ -184,6 +204,36 @@ export async function mockSupabase(page: Page, options: Options = {}) {
           fix_rate_score: null, speed_score: null, backlog_score: 100, recurrence_score: null, score: null,
           open_by_category: {}, oldest_open: [],
         }])
+      case '/rest/v1/rpc/area_grid':
+        return json(options.cells ?? [])
+      case '/rest/v1/rpc/district_outlines':
+        return json(options.districtShapes ?? [])
+      case '/rest/v1/rpc/district_stats':
+        return json(options.districtStats ?? [])
+      case '/rest/v1/rpc/ward_outlines':
+        return json(options.wardShapes ?? [])
+      case '/rest/v1/rpc/ward_stats':
+        return json(options.wardStats ?? [])
+      case '/rest/v1/rpc/ward_for_point':
+        return json(options.homeWard ? [options.homeWard] : [])
+      case '/rest/v1/rpc/ward_health':
+        return json([options.health ?? {
+          published: 0, resolved: 0, open_now: 0, overdue_now: 0, median_fix_days: null, recurrences: 0,
+          fix_rate_score: null, speed_score: null, backlog_score: 100, recurrence_score: null, score: null,
+          open_by_category: {}, oldest_open: [],
+        }])
+      case '/rest/v1/rpc/ward_trend':
+        return json(options.trend ?? [])
+      case '/rest/v1/rpc/staff_list':
+        return json(options.staff ?? [])
+      case '/rest/v1/rpc/grant_role':
+      case '/rest/v1/rpc/revoke_role':
+      case '/rest/v1/rpc/edit_my_report':
+      case '/rest/v1/rpc/withdraw_my_report':
+        if (options.actionError) return json({ code: 'P0001', message: options.actionError }, 400)
+        if (url.pathname.endsWith('withdraw_my_report')) return json(['00000000-0000-4000-9000-000000000001/00000000-0000-4000-8000-000000000001.jpg'])
+        if (url.pathname.endsWith('edit_my_report')) return json('PENDING_REVIEW')
+        return json(url.pathname.endsWith('grant_role') ? '44444444-4444-4444-8444-444444444444' : null)
       case '/rest/v1/rpc/area_trend':
         return json(options.trend ?? [])
       case '/rest/v1/rpc/surveys_for_me':
@@ -211,6 +261,31 @@ export async function mockSupabase(page: Page, options: Options = {}) {
       case '/rest/v1/rpc/moderate_issue':
         if (options.moderateError) return json({ code: 'P0001', message: options.moderateError }, 400)
         return json(body?.p_decision === 'approve' ? 'APPROVED' : 'REJECTED')
+      case '/rest/v1/rpc/issue_place':
+        return json(options.place ? [options.place] : [])
+      case '/rest/v1/rpc/filing_channels':
+        return json(options.channels ?? [])
+      case '/rest/v1/rpc/issue_complaints':
+        return json(options.complaints ?? [])
+      case '/rest/v1/rpc/record_complaint':
+      case '/rest/v1/rpc/update_complaint':
+      case '/rest/v1/rpc/remove_complaint':
+        if (options.complaintError) return json({ code: 'P0001', message: options.complaintError }, 400)
+        return json(url.pathname.endsWith('record_complaint') ? '66666666-6666-4666-8666-666666666666' : null)
+      case '/rest/v1/rpc/area_card':
+        return json(options.areaCard ? [options.areaCard] : [])
+      case '/rest/v1/rpc/area_index':
+        return json(options.areaIndex ?? [])
+      case '/rest/v1/rpc/coverage':
+        return json(options.coverage ?? [])
+      case '/rest/v1/rpc/district_health':
+        return json([options.health ?? {
+          published: 0, resolved: 0, open_now: 0, overdue_now: 0, median_fix_days: null, recurrences: 0,
+          fix_rate_score: null, speed_score: null, backlog_score: 100, recurrence_score: null, score: null,
+          open_by_category: {}, oldest_open: [],
+        }])
+      case '/rest/v1/rpc/district_trend':
+        return json(options.trend ?? [])
       default:
         if (url.pathname.startsWith('/storage/v1/object/issue-images/')) {
           if (request.method() === 'POST') {

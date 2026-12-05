@@ -106,3 +106,23 @@ export const searchErrorKey: Record<GeoSearchError['kind'], string> = {
   network: 'geo.network',
   response: 'geo.response',
 }
+
+/** Nearest address for a map pin, used to suggest the landmark note. Returns null on any failure. */
+export async function reverseGeocode(lat: number, lng: number, options: Omit<Options, 'country' | 'near'>): Promise<string | null> {
+  const { apiKey, signal, fetcher = fetch } = options
+  const url = new URL('https://api.geoapify.com/v1/geocode/reverse')
+  url.search = new URLSearchParams({ lat: String(lat), lon: String(lng), format: 'json', lang: 'en', limit: '1', apiKey }).toString()
+  try {
+    const response = await fetcher(url, { signal })
+    if (!response.ok) return null
+    const body: unknown = await response.json().catch(() => null)
+    const first = ((body as { results?: unknown[] } | null)?.results ?? [])[0]
+    const place = toPlace(first)
+    if (!place) return null
+    // Drop the country and postcode: the note is for people nearby.
+    const text = place.label.split(',').map((p) => p.trim()).filter((p) => p && !/^\d{6}$/.test(p) && p !== 'India').slice(0, 4).join(', ')
+    return text.length >= 2 ? text.slice(0, 200) : null
+  } catch {
+    return null
+  }
+}

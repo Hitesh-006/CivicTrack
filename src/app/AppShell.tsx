@@ -13,7 +13,7 @@ import { fetchUnreadCount } from '@/features/community/api'
 import { LanguageSwitcher } from '@/i18n/LanguageSwitcher'
 import { TranslationNotice } from '@/i18n/TranslationNotice'
 import { cn } from '@/lib/utils'
-import { mainNav, moderationNav, secondaryNav, type NavItem } from './nav'
+import { adminNav, mainNav, moderationNav, secondaryNav, type NavItem } from './nav'
 
 function NavList({ items, onNavigate, unread = 0 }: { items: NavItem[]; onNavigate: () => void; unread?: number }) {
   const { t } = useTranslation()
@@ -51,7 +51,7 @@ export function AppShell() {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   const logout = useLogout()
-  const { isModerator } = useRoles()
+  const { isModerator, isAdmin } = useRoles()
   // Polled gently; a push channel is not worth the cost at pilot scale.
   const unread = useQuery({ queryKey: ['unread-count'], queryFn: fetchUnreadCount, refetchInterval: 60_000 })
   const close = () => setOpen(false)
@@ -77,7 +77,7 @@ export function AppShell() {
         <nav id="app-nav" aria-label={t('common.mainNav')} className={cn('px-3 pb-4', open ? 'block' : 'hidden', 'md:block')}>
           <NavList items={mainNav} onNavigate={close} unread={unread.data ?? 0} />
           <hr className="my-3" />
-          <NavList items={isModerator ? [moderationNav, ...secondaryNav] : secondaryNav} onNavigate={close} />
+          <NavList items={[...(isModerator ? [moderationNav] : []), ...(isAdmin ? [adminNav] : []), ...secondaryNav]} onNavigate={close} />
           <Button
             variant="outline"
             className="mt-4 w-full"

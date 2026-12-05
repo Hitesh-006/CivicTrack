@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import { buttonVariants } from '@/components/ui/button'
+import { buttonVariants } from '@/components/ui/button-variants'
 
 type Props = { id: 'neighbourhood' | 'surveys' | 'feedback' | 'status'; phase: number }
 

@@ -56,7 +56,7 @@ test('residents support an issue, comment, report a comment and delete their own
   await expect.poll(() => calls.find((c) => c.path === '/rest/v1/rpc/add_comment')?.body).toEqual({ p_issue: ID, p_body: 'Water level rose again tonight.' })
   await expect(page.getByLabel('Add a comment')).toHaveValue('')
 
-  await expect(page.getByText('Reporter')).toBeVisible()
+  await expect(page.getByText('Reporter', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Report comment' }).click()
   await page.getByRole('button', { name: 'Personal information' }).click()
   await expect(page.getByText('Thanks. A moderator will check it.')).toBeVisible()

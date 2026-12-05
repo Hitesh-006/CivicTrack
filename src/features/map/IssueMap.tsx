@@ -2,7 +2,7 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import 'leaflet.markercluster'
 import 'leaflet.markercluster/dist/MarkerCluster.css'
-import { createElement, useEffect, useRef } from 'react'
+import { createElement, useCallback, useEffect, useRef } from 'react'
 import { flushSync } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { createRoot } from 'react-dom/client'
@@ -10,7 +10,9 @@ import { CircleMarker, MapContainer, TileLayer, useMap, useMapEvents } from 'rea
 import { severityColor } from '@/features/issues/categories'
 import { categoryIcons } from './categoryIcons'
 import type { Bounds } from '@/features/issues/api'
-import type { IssueSummary } from '@/lib/database.types'
+import type { Geometry } from 'geojson'
+import type { AreaCell, IssueSummary, WardStat } from '@/lib/database.types'
+import { areaColors, areaTone, cellBounds } from './areaColors'
 
 type LatLng = { lat: number; lng: number }
 
@@ -26,21 +28,74 @@ function toBounds(map: L.Map): Bounds {
   }
 }
 
-function Watcher({ onBoundsChange }: { onBoundsChange: (bounds: Bounds) => void }) {
-  const map = useMapEvents({ moveend: () => onBoundsChange(toBounds(map)) })
-  useEffect(() => onBoundsChange(toBounds(map)), [map, onBoundsChange])
+function Watcher({ onViewChange }: { onViewChange: (bounds: Bounds, zoom: number) => void }) {
+  const map = useMapEvents({ moveend: () => onViewChange(toBounds(map), map.getZoom()) })
+  useEffect(() => onViewChange(toBounds(map), map.getZoom()), [map, onViewChange])
+  return null
+}
+
+/** Moves the map to fit an area chosen from the list beside it. */
+function FitArea({ area }: { area: { bounds: [[number, number], [number, number]]; key: number } | null }) {
+  const map = useMap()
+  useEffect(() => {
+    if (!area) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) map.fitBounds(area.bounds)
+    else map.flyToBounds(area.bounds)
+  }, [map, area?.key]) // eslint-disable-line react-hooks/exhaustive-deps
+  return null
+}
+
+/**
+ * Zoomed out, each square is an area coloured by the share of its reports that were fixed.
+ * The squares sit in their own pane blended with "multiply", so street and place names stay readable.
+ */
+function AreaGrid({ cells, size, describe }: { cells: AreaCell[]; size: number; describe: (cell: AreaCell) => string }) {
+  const map = useMap()
+  useEffect(() => {
+    const pane = map.getPane('areas') ?? map.createPane('areas')
+    pane.style.zIndex = '350'
+    pane.style.mixBlendMode = 'multiply'
+    const layer = L.layerGroup()
+    const inset = size * 0.04
+    for (const cell of cells) {
+      const [[s, w], [n, e]] = cellBounds(cell, size)
+      const tone = areaTone(cell.fixed_share)
+      const color = areaColors[tone]
+      const rect = L.rectangle(
+        [
+          [s + inset, w + inset],
+          [n - inset, e - inset],
+        ],
+        // "Too few reports" stays faint so it does not read as a verdict.
+        { pane: 'areas', color, weight: 1, opacity: tone === 'few' ? 0.5 : 0.9, fillColor: color, fillOpacity: tone === 'few' ? 0.2 : 0.45, className: 'area-cell' },
+      )
+      rect.bindTooltip(describe(cell), { sticky: true, direction: 'top' })
+      rect.on('click', () => {
+        const target = L.latLngBounds([s, w], [n, e])
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) map.fitBounds(target)
+        else map.flyToBounds(target)
+      })
+      layer.addLayer(rect)
+    }
+    layer.addTo(map)
+    return () => {
+      layer.remove()
+    }
+  }, [map, cells, size, describe])
   return null
 }
 
 /** `focusKey` changes each time the user picks a place, so choosing the same place again recentres the map. */
 function FlyTo({ target, focusKey }: { target: LatLng | null; focusKey: number }) {
   const map = useMap()
+  const lat = target?.lat
+  const lng = target?.lng
   useEffect(() => {
-    if (!target) return
+    if (lat === undefined || lng === undefined) return
     const zoom = Math.max(map.getZoom(), 14)
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) map.setView([target.lat, target.lng], zoom)
-    else map.flyTo([target.lat, target.lng], zoom)
-  }, [map, target?.lat, target?.lng, focusKey])
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) map.setView([lat, lng], zoom)
+    else map.flyTo([lat, lng], zoom)
+  }, [map, lat, lng, focusKey])
   return null
 }
 
@@ -152,26 +207,103 @@ function Clusters({ issues, selectedId, onSelect }: { issues: IssueSummary[]; se
   return null
 }
 
+/** A ward or district to draw: its outline, bounds and the name to show. */
+export type MapShape = { id: string; label: string; outline: Geometry; bbox: [number, number, number, number] }
+export type AreaStat = Omit<WardStat, 'ward_id'>
+export type ShapeLayerSpec = { key: 'districts' | 'wards'; shapes: MapShape[]; stats: Map<string, AreaStat>; look: 'fill' | 'outline' }
+
+/**
+ * Wards or districts. With `fill`, each shape is coloured like the squares (share of reports fixed);
+ * shapes with no approved reports keep only a thin outline. With `outline`, only borders are drawn,
+ * to orient people at street level. Districts sit under wards.
+ */
+function ShapeLayer({ spec, describe }: { spec: ShapeLayerSpec; describe: (label: string, stat: AreaStat | undefined) => string }) {
+  const map = useMap()
+  const { key, shapes, stats, look } = spec
+  useEffect(() => {
+    const pane = map.getPane(key) ?? map.createPane(key)
+    pane.style.zIndex = key === 'districts' ? '330' : '340'
+    pane.style.mixBlendMode = 'multiply'
+    const layer = L.layerGroup()
+    for (const shape of shapes) {
+      const stat = stats.get(shape.id)
+      const filled = look === 'fill' && stat !== undefined
+      const tone = areaTone(stat?.fixed_share ?? null)
+      const color = filled ? areaColors[tone] : '#475569'
+      const drawn = L.geoJSON(shape.outline, {
+        pane: key,
+        style: {
+          color,
+          weight: filled ? 1.5 : key === 'districts' ? 1.25 : 1,
+          opacity: filled ? 0.9 : 0.55,
+          fillColor: color,
+          fillOpacity: filled ? (tone === 'few' ? 0.2 : 0.45) : 0,
+          className: `${key === 'wards' ? 'ward-area' : 'district-area'}${filled ? ' area-filled' : ''}`,
+        },
+        interactive: look === 'fill',
+      })
+      if (look === 'fill') {
+        drawn.bindTooltip(describe(shape.label, stat), { sticky: true, direction: 'top' })
+        drawn.on('click', () => {
+          const [w, s, e, n] = shape.bbox
+          const target = L.latLngBounds([s, w], [n, e])
+          if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) map.fitBounds(target)
+          else map.flyToBounds(target)
+        })
+      }
+      layer.addLayer(drawn)
+    }
+    layer.addTo(map)
+    return () => {
+      layer.remove()
+    }
+  }, [map, key, shapes, stats, look, describe])
+  return null
+}
+
 type Props = {
   apiKey: string
   start: LatLng
+  startZoom: number
   target: LatLng | null
   focusKey: number
+  mode: 'grid' | 'pins'
   issues: IssueSummary[]
+  cells: AreaCell[]
+  cellSize: number
+  area: { bounds: [[number, number], [number, number]]; key: number } | null
+  layers: ShapeLayerSpec[]
   selectedId: string | null
   onSelect: (id: string) => void
-  onBoundsChange: (bounds: Bounds) => void
+  onViewChange: (bounds: Bounds, zoom: number) => void
 }
 
-export function IssueMap({ apiKey, start, target, focusKey, issues, selectedId, onSelect, onBoundsChange }: Props) {
+export function IssueMap(props: Props) {
+  const { apiKey, start, startZoom, target, focusKey, mode, issues, cells, cellSize, area, layers, selectedId, onSelect, onViewChange } = props
   const { t } = useTranslation()
+  const describe = useCallback(
+    (cell: AreaCell) =>
+      cell.fixed_share === null
+        ? t('areas.tooltipFew', { open: cell.open_count, fixed: cell.fixed_count })
+        : t('areas.tooltip', { open: cell.open_count, fixed: cell.fixed_count, overdue: cell.overdue_count, share: cell.fixed_share }),
+    [t],
+  )
+  const describeShape = useCallback(
+    (name: string, stat: AreaStat | undefined) => {
+      if (!stat) return t('wards.tooltipNone', { name })
+      return stat.fixed_share === null
+        ? t('wards.tooltipFew', { name, open: stat.open_count, fixed: stat.fixed_count })
+        : t('wards.tooltip', { name, open: stat.open_count, fixed: stat.fixed_count, overdue: stat.overdue_count, share: stat.fixed_share })
+    },
+    [t],
+  )
   return (
     // react-leaflet does not pass aria attributes through, so the label sits on a wrapper.
     <div role="region" aria-label={t('explore.mapRegion')}>
     <MapContainer
       center={[start.lat, start.lng]}
-      zoom={12}
-      minZoom={8}
+      zoom={startZoom}
+      minZoom={6}
       maxBounds={[[-85, -180], [85, 180]]}
       maxBoundsViscosity={1}
       className="h-[26rem] w-full rounded-2xl border shadow-sm lg:h-[calc(100dvh-15rem)] lg:min-h-[32rem]"
@@ -181,10 +313,16 @@ export function IssueMap({ apiKey, start, target, focusKey, issues, selectedId, 
         attribution='Powered by <a href="https://www.geoapify.com/" target="_blank" rel="noreferrer">Geoapify</a> | © <a href="https://openmaptiles.org/" target="_blank" rel="noreferrer">OpenMapTiles</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors'
         maxZoom={18}
       />
-      <Watcher onBoundsChange={onBoundsChange} />
+      <Watcher onViewChange={onViewChange} />
       <FlyTo target={target} focusKey={focusKey} />
+      <FitArea area={area} />
       {target && <CircleMarker center={[target.lat, target.lng]} radius={7} pathOptions={{ color: '#14532d', fillOpacity: 0.2 }} />}
-      <Clusters issues={issues} selectedId={selectedId} onSelect={onSelect} />
+      {layers.map((spec) => spec.shapes.length > 0 && <ShapeLayer key={spec.key} spec={spec} describe={describeShape} />)}
+      {mode === 'grid' ? (
+        <AreaGrid cells={cells} size={cellSize} describe={describe} />
+      ) : (
+        <Clusters issues={issues} selectedId={selectedId} onSelect={onSelect} />
+      )}
     </MapContainer>
     </div>
   )

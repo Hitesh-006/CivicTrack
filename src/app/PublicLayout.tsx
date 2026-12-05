@@ -4,7 +4,8 @@ import { Logo } from '@/components/Logo'
 import { LogoutError } from '@/components/LogoutError'
 import { Notice } from '@/components/Notice'
 import { SkipLink } from '@/components/SkipLink'
-import { Button, buttonVariants } from '@/components/ui/button'
+import { Button } from '@/components/ui/button'
+import { buttonVariants } from '@/components/ui/button-variants'
 import { useAuth } from '@/features/auth/context'
 import { useLogout } from '@/features/auth/useLogout'
 import { LanguageSwitcher } from '@/i18n/LanguageSwitcher'
@@ -26,6 +27,9 @@ export function PublicLayout() {
             <LanguageSwitcher />
             <Link className="hidden px-2 py-1 hover:underline sm:inline" to="/explore">
               {t('common.explore')}
+            </Link>
+            <Link className="hidden px-2 py-1 hover:underline sm:inline" to="/areas">
+              {t('nav.areas')}
             </Link>
             <Link className="hidden px-2 py-1 hover:underline sm:inline" to="/status">
               {t('common.systemStatus')}

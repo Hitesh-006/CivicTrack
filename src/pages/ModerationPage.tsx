@@ -94,7 +94,7 @@ function ReviewCard({ item, photos, onDone }: { item: QueueItem; photos: Record<
         {item.description && <p className="whitespace-pre-line text-sm">{item.description}</p>}
         {item.place_label && <p className="text-sm">{t('myReports.landmark', { place: item.place_label })}</p>}
         <p className="flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground">
-          <span>{t('myReports.pin', { lat: item.lat.toFixed(5), lng: item.lng.toFixed(5) })}</span>
+          <span>{t('myReports.pin', { latitude: item.lat.toFixed(5), longitude: item.lng.toFixed(5) })}</span>
           <a
             className="inline-flex items-center gap-1 underline"
             href={`https://www.openstreetmap.org/?mlat=${item.lat}&mlon=${item.lng}#map=18/${item.lat}/${item.lng}`}

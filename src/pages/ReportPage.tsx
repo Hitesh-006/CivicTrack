@@ -1,10 +1,11 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router'
 import { Notice } from '@/components/Notice'
-import { Button, buttonVariants } from '@/components/ui/button'
-import type { Place } from '@/features/geo/geoapify'
+import { Button } from '@/components/ui/button'
+import { buttonVariants } from '@/components/ui/button-variants'
+import { reverseGeocode, type Place } from '@/features/geo/geoapify'
 import { categories } from '@/features/issues/categories'
 import { submitReport, ReportError } from '@/features/reports/api'
 import { LocationPicker } from '@/features/reports/LocationPicker'
@@ -56,6 +57,33 @@ export function ReportPage() {
   function onPlace(place: Place) {
     setPlaceLabel((current) => (current.trim() === '' ? place.label.slice(0, 200) : current))
   }
+
+  // When the pin moves, suggest the nearest address as the landmark, unless the resident typed their own.
+  const suggested = useRef<string | null>(null)
+  const labelNow = useRef(placeLabel)
+  useEffect(() => {
+    labelNow.current = placeLabel
+  }, [placeLabel])
+  const [autoFilled, setAutoFilled] = useState(false)
+  useEffect(() => {
+    const a = Number(lat)
+    const b = Number(lng)
+    if (!geoKey || lat.trim() === '' || lng.trim() === '' || !Number.isFinite(a) || !Number.isFinite(b) || Math.abs(a) > 90 || Math.abs(b) > 180) return
+    const controller = new AbortController()
+    const timer = window.setTimeout(async () => {
+      const text = await reverseGeocode(a, b, { apiKey: geoKey, signal: controller.signal })
+      if (!text || controller.signal.aborted) return
+      const current = labelNow.current
+      if (current.trim() !== '' && current !== suggested.current) return
+      suggested.current = text
+      setPlaceLabel(text)
+      setAutoFilled(true)
+    }, 700)
+    return () => {
+      controller.abort()
+      window.clearTimeout(timer)
+    }
+  }, [lat, lng, geoKey])
 
   const failure = send.error instanceof ReportError ? send.error.kind : send.isError ? 'unknown' : null
 
@@ -180,7 +208,10 @@ export function ReportPage() {
             id="placeLabel"
             name="placeLabel"
             value={placeLabel}
-            onChange={(event) => setPlaceLabel(event.target.value)}
+            onChange={(event) => {
+              setPlaceLabel(event.target.value)
+              setAutoFilled(false)
+            }}
             maxLength={250}
             autoComplete="off"
             aria-invalid={errors.placeLabel ? true : undefined}
@@ -188,7 +219,7 @@ export function ReportPage() {
             className={fieldClass}
           />
           <p id="placeLabel-hint" className="mt-1 text-sm text-muted-foreground">
-            {t('report.landmarkHint')}
+            {autoFilled ? t('report.landmarkSuggested') : t('report.landmarkHint')}
           </p>
           {errors.placeLabel && (
             <p id="placeLabel-error" className="mt-1 text-sm text-destructive">

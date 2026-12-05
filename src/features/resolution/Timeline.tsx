@@ -3,6 +3,8 @@ import {
   CircleDot,
   Hammer,
   Megaphone,
+  MessageSquareReply,
+  Send,
   RotateCcw,
   ShieldCheck,
   ShieldX,
@@ -28,6 +30,8 @@ const look: Record<TimelineKind, { icon: LucideIcon; tone: string }> = {
   resolution_confirmed: { icon: CheckCircle2, tone: 'bg-emerald-100 text-emerald-800' },
   resolution_disputed: { icon: Undo2, tone: 'bg-orange-100 text-orange-900' },
   resolution_removed: { icon: ShieldX, tone: 'bg-zinc-200 text-zinc-800' },
+  complaint_filed: { icon: Send, tone: 'bg-amber-100 text-amber-900' },
+  complaint_updated: { icon: MessageSquareReply, tone: 'bg-amber-100 text-amber-900' },
 }
 
 type Props = { events: TimelineEvent[]; photos: Record<string, string> | undefined; title: string }
@@ -47,11 +51,20 @@ export function Timeline({ events, photos, title }: Props) {
             >
               <Icon className="size-4" />
             </span>
-            <p className="font-medium">{t(`history.kinds.${e.kind}`)}</p>
+            <p className="font-medium">
+              {e.kind === 'complaint_updated' && e.detail ? t(`history.answers.${e.detail}`) : t(`history.kinds.${e.kind}`)}
+            </p>
             <p className="text-sm text-muted-foreground">
               {t('history.byWhen', { who: t(`history.roles.${e.actor_role}`), date: formatDate(e.created_at, currentLanguage()) })}
             </p>
-            {e.authority && (
+            {e.authority && e.kind === 'complaint_updated' && (
+              <p className="mt-1 text-sm">
+                {e.reference
+                  ? t('history.complaintRef', { authority: e.authority, reference: e.reference })
+                  : e.authority}
+              </p>
+            )}
+            {e.authority && e.kind !== 'complaint_updated' && (
               <p className="mt-1 text-sm">
                 {e.reference
                   ? t('history.escalatedRef', { authority: e.authority, reference: e.reference })

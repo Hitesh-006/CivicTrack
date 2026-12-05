@@ -3,6 +3,6 @@ import viteConfig from './vite.config.ts'
 
 export default defineConfig((env) =>
   mergeConfig(viteConfig(env), {
-    test: { include: ['src/**/*.test.ts', 'supabase/tests/**/*.test.ts'] },
+    test: { include: ['src/**/*.test.ts', 'supabase/tests/**/*.test.ts', 'scripts/**/*.test.ts'] },
   }),
 )

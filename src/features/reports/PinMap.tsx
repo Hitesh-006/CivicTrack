@@ -20,12 +20,14 @@ function Clicks({ onPick }: { onPick: (point: LatLng) => void }) {
 
 function Follow({ point }: { point: LatLng | null }) {
   const map = useMap()
+  const lat = point?.lat
+  const lng = point?.lng
   useEffect(() => {
-    if (!point) return
+    if (lat === undefined || lng === undefined) return
     const zoom = Math.max(map.getZoom(), 16)
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) map.setView([point.lat, point.lng], zoom)
-    else map.flyTo([point.lat, point.lng], zoom)
-  }, [map, point?.lat, point?.lng])
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) map.setView([lat, lng], zoom)
+    else map.flyTo([lat, lng], zoom)
+  }, [map, lat, lng])
   return null
 }
 

@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { lazy, Suspense, useCallback, useState } from 'react'
+import { lazy, Suspense, useCallback, useMemo, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { Notice } from '@/components/Notice'
@@ -7,20 +7,26 @@ import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/context'
 import { PlaceSearch } from '@/features/geo/PlaceSearch'
 import type { Place } from '@/features/geo/geoapify'
-import { fetchIssuesInBounds, type Bounds } from '@/features/issues/api'
+import { cellSizeFor, fetchAreaGrid, fetchIssuesInBounds, PIN_ZOOM, type Bounds } from '@/features/issues/api'
 import { categories, severityColor } from '@/features/issues/categories'
 import { getProfile, saveHomePlace } from '@/features/profile/api'
 import { PILOT_CENTER } from '@/lib/config'
-import type { IssueCategory } from '@/lib/database.types'
+import type { DistrictShape, IssueCategory, WardShape } from '@/lib/database.types'
 import { formatDate } from '@/i18n/format'
 import { currentLanguage } from '@/i18n'
 import { env } from '@/lib/supabase'
 import { useDebouncedValue } from '@/lib/useDebouncedValue'
 
 import { MapLegend } from '@/features/map/MapLegend'
+import { AreaSummary } from '@/features/map/AreaSummary'
+import { districtLabel, fetchDistrictOutlines, fetchDistrictStats, fetchWardOutlines, fetchWardStats, wardCorporation, wardLabel, WARD_ZOOM } from '@/features/wards/api'
+import type { MapShape, AreaStat, ShapeLayerSpec } from '@/features/map/IssueMap'
 import { categoryIcons } from '@/features/map/categoryIcons'
 
 const IssueMap = lazy(() => import('@/features/map/IssueMap').then((m) => ({ default: m.IssueMap })))
+
+const NO_WARDS: WardShape[] = []
+const NO_DISTRICTS: DistrictShape[] = []
 
 export function ExplorePage() {
   const { t } = useTranslation()
@@ -28,7 +34,8 @@ export function ExplorePage() {
   const userId = useAuth().session?.user.id ?? ''
   const queryClient = useQueryClient()
   const [place, setPlace] = useState<Place | null>(null)
-  const [bounds, setBounds] = useState<Bounds | null>(null)
+  const [view, setView] = useState<{ bounds: Bounds; zoom: number } | null>(null)
+  const [area, setArea] = useState<{ bounds: [[number, number], [number, number]]; key: number } | null>(null)
   const [picked, setPicked] = useState<IssueCategory[]>([])
   const [minSeverity, setMinSeverity] = useState<number | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -45,13 +52,75 @@ export function ExplorePage() {
       : null
   const target = place ? { lat: place.lat, lng: place.lng } : home
 
-  const debouncedBounds = useDebouncedValue(bounds, 300)
+  const debouncedView = useDebouncedValue(view, 300)
+  const debouncedBounds = debouncedView?.bounds ?? null
+  const zoom = debouncedView?.zoom ?? null
+  const mode = zoom !== null && zoom < PIN_ZOOM ? 'grid' : 'pins'
+  const cellSize = cellSizeFor(zoom ?? PIN_ZOOM)
   const issues = useQuery({
     queryKey: ['issues', 'bounds', debouncedBounds, picked, minSeverity],
     queryFn: () => fetchIssuesInBounds(debouncedBounds!, { categories: picked, minSeverity }),
-    enabled: debouncedBounds !== null,
+    enabled: debouncedBounds !== null && mode === 'pins',
     placeholderData: keepPreviousData,
   })
+  // Ward shapes change only when boundaries are reloaded, so they are fetched once per visit.
+  const wardsVisible = zoom !== null && zoom >= WARD_ZOOM
+  const outlines = useQuery({ queryKey: ['ward-outlines'], queryFn: fetchWardOutlines, enabled: wardsVisible, staleTime: Infinity })
+  const wards = outlines.data ?? NO_WARDS
+  const useWards = wardsVisible && wards.length > 0
+  const wardStats = useQuery({
+    queryKey: ['ward-stats', picked, minSeverity],
+    queryFn: () => fetchWardStats({ categories: picked, minSeverity }),
+    enabled: useWards && mode === 'grid',
+    placeholderData: keepPreviousData,
+  })
+  const statsById = useMemo(() => new Map((wardStats.data ?? []).map((s): [string, AreaStat] => [s.ward_id, s])), [wardStats.data])
+
+  // Districts are coloured wherever wards are not loaded (inside cities with wards, only the rest of the district).
+  const districtOutlines = useQuery({ queryKey: ['district-outlines'], queryFn: fetchDistrictOutlines, enabled: mode === 'grid', staleTime: Infinity })
+  const districts = districtOutlines.data ?? NO_DISTRICTS
+  const useDistricts = mode === 'grid' && districts.length > 0
+  const districtStats = useQuery({
+    queryKey: ['district-stats', picked, minSeverity, useWards],
+    queryFn: () => fetchDistrictStats({ categories: picked, minSeverity }, useWards),
+    enabled: useDistricts,
+    placeholderData: keepPreviousData,
+  })
+  const districtStatsById = useMemo(
+    () => new Map((districtStats.data ?? []).map((s): [string, AreaStat] => [s.district_id, s])),
+    [districtStats.data],
+  )
+  const outlinesReady = !districtOutlines.isPending && (!wardsVisible || !outlines.isPending)
+  const grid = useQuery({
+    queryKey: ['area-grid', debouncedBounds, cellSize, picked, minSeverity, useWards, useDistricts],
+    queryFn: () => fetchAreaGrid(debouncedBounds!, cellSize, { categories: picked, minSeverity }, useWards, useDistricts),
+    enabled: debouncedBounds !== null && mode === 'grid' && outlinesReady,
+    placeholderData: keepPreviousData,
+  })
+
+  const lang = currentLanguage()
+  const wardShapes = useMemo<MapShape[]>(
+    () => wards.map((w) => ({ id: w.id, label: wardLabel(w, t, lang), outline: w.outline, bbox: w.bbox })),
+    [wards, t, lang],
+  )
+  const districtShapes = useMemo<MapShape[]>(
+    () =>
+      districts.map((d) => ({
+        id: d.id,
+        label: districtLabel(d, t, lang),
+        outline: useWards && d.outline_outside_wards ? d.outline_outside_wards : d.outline,
+        bbox: d.bbox,
+      })),
+    [districts, useWards, t, lang],
+  )
+  const places = useMemo(
+    () => new Map<string, string>([...wards.map((w): [string, string] => [w.id, wardCorporation(w, lang)]), ...districts.map((d): [string, string] => [d.id, d.state])]),
+    [wards, districts, lang],
+  )
+  const layers: ShapeLayerSpec[] = [
+    ...(useDistricts ? [{ key: 'districts' as const, shapes: districtShapes, stats: districtStatsById, look: 'fill' as const }] : []),
+    ...(useWards ? [{ key: 'wards' as const, shapes: wardShapes, stats: statsById, look: mode === 'grid' ? ('fill' as const) : ('outline' as const) }] : []),
+  ]
   const list = issues.data ?? []
   const selected = list.find((issue) => issue.id === selectedId) ?? null
 
@@ -59,7 +128,7 @@ export function ExplorePage() {
     mutationFn: (chosen: Place) => saveHomePlace(userId, chosen),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['profile', userId] }),
   })
-  const onBoundsChange = useCallback((next: Bounds) => setBounds(next), [])
+  const onViewChange = useCallback((bounds: Bounds, nextZoom: number) => setView({ bounds, zoom: nextZoom }), [])
   const toggle = (category: IssueCategory) =>
     setPicked((current) => (current.includes(category) ? current.filter((c) => c !== category) : [...current, category]))
 
@@ -168,19 +237,38 @@ export function ExplorePage() {
                 <IssueMap
                   apiKey={geoKey}
                   start={target ?? PILOT_CENTER}
+                  startZoom={target ? 14 : 11}
                   target={target}
                   focusKey={focusKey}
+                  mode={mode}
                   issues={list}
+                  cells={grid.data ?? []}
+                  cellSize={cellSize}
+                  area={area}
+                  layers={layers}
                   selectedId={selectedId}
                   onSelect={setSelectedId}
-                  onBoundsChange={onBoundsChange}
+                  onViewChange={onViewChange}
                 />
               </Suspense>
-              <MapLegend />
+              <MapLegend mode={mode} />
               <p className="mt-2 text-sm text-muted-foreground">{t('explore.approximate')}</p>
             </div>
 
             <aside aria-label={t('explore.inView')} className="space-y-4">
+              {mode === 'grid' ? (
+                <AreaSummary
+                  layers={layers}
+                  places={places}
+                  view={debouncedBounds}
+                  cells={grid.data}
+                  cellSize={cellSize}
+                  loading={grid.isPending && debouncedBounds !== null}
+                  failed={grid.isError}
+                  onShow={(bounds) => setArea((current) => ({ bounds, key: (current?.key ?? 0) + 1 }))}
+                />
+              ) : (
+              <>
               {issues.isError && <Notice tone="error">{t('explore.loadError')}</Notice>}
               {list.length >= 300 && (
                 <Notice tone="success">{t('explore.capped')}</Notice>
@@ -254,6 +342,8 @@ export function ExplorePage() {
                   </ul>
                 )}
               </section>
+              </>
+              )}
             </aside>
           </div>
         </>

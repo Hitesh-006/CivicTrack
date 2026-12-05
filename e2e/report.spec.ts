@@ -63,7 +63,7 @@ test('sends a report with a photo and tells the person it awaits review', async 
   })
   expect(rpc?.body).not.toHaveProperty('p_status')
   expect(rpc?.body).not.toHaveProperty('p_reporter_id')
-  const sent = (rpc?.body?.p_image_paths as string[])[0] ?? ''
+  const sent = (rpc?.body?.p_image_paths as string[] | undefined)?.[0] ?? ''
   expect(sent).toMatch(/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(webp|jpg)$/)
   expect(sent).not.toContain(UID)
   await expect(page.getByLabel('Short title')).toHaveValue('')

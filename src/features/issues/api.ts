@@ -27,3 +27,27 @@ export async function fetchIssuesNearby(lat: number, lng: number, radiusM: numbe
   if (error) throw error
   return data
 }
+
+/** Below this zoom the map shows coloured areas; from it on, individual reports. */
+export const PIN_ZOOM = 13
+
+/** Grid cell size in degrees: 1° at zoom 6, halving with each zoom level, so a cell stays about 46 px wide. */
+export function cellSizeFor(zoom: number) {
+  return 2 ** (6 - Math.min(12, Math.max(6, Math.round(zoom))))
+}
+
+export async function fetchAreaGrid(bounds: Bounds, cellDeg: number, filters: IssueFilters, outsideWards = false, outsideDistricts = false) {
+  const { data, error } = await requireSupabase().rpc('area_grid', {
+    min_lng: bounds.minLng,
+    min_lat: bounds.minLat,
+    max_lng: bounds.maxLng,
+    max_lat: bounds.maxLat,
+    cell_deg: cellDeg,
+    categories: filters.categories.length > 0 ? filters.categories : null,
+    min_severity: filters.minSeverity,
+    outside_wards: outsideWards,
+    outside_districts: outsideDistricts,
+  })
+  if (error) throw error
+  return data
+}

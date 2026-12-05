@@ -39,6 +39,29 @@ No custom APIs. The app uses Supabase's client library:
   `p_answers` is an object of question id to number (rating 1–5, choice index from 0).
 - RPC `create_survey(p_title, p_description, p_area_label, p_lat, p_lng, p_radius_m, p_days, p_questions)`,
   `close_survey(p_survey)`: moderators and admins. Errors: `forbidden`, `invalid_input`, `rate_limit`, `not_open`.
+- RPC `area_grid(min_lng, min_lat, max_lng, max_lat, cell_deg, categories, min_severity)`: anyone. `cell_deg` is one of
+  1, 0.5, 0.25, 0.125, 0.0625, 0.03125, 0.015625; at most about 10 000 cells per window. Returns per non-empty cell the open,
+  overdue and recently fixed counts and the share fixed (null below 3 reports). Error: `invalid_input`.
+- RPC `ward_outlines()`, `ward_stats(categories, min_severity)`, `ward_for_point(p_lat, p_lng)`, `ward_health(p_ward)`,
+  `ward_trend(p_ward)`: anyone. `area_grid` gains `outside_wards` (true leaves out reports inside loaded wards).
+- RPC `district_outlines()`, `district_stats(categories, min_severity, outside_wards)`: anyone. With `outside_wards`
+  true, reports inside loaded wards are left out (they are counted by `ward_stats`). `area_grid` gains
+  `outside_districts` (true leaves out reports inside loaded districts).
+- RPC `issue_place(p_issue)`, `filing_channels(p_issue)`, `issue_complaints(p_issue)`: anyone, public issues only.
+  `issue_complaints` returns the filer as a role and `is_mine`, never the user id.
+- RPC `record_complaint(p_issue, p_channel, p_authority, p_reference, p_filed_on)`: signed in. With a channel, the
+  authority comes from the channel (it must be offered for the issue). Reference: letters, digits and `/#._-`, up to 40.
+  Date: not in the future, not more than 30 days before the report. Errors: `forbidden`, `not_found`, `not_open`,
+  `invalid_input`, `rate_limit` (10 a day), `duplicate`.
+- RPC `update_complaint(p_complaint, p_status, p_reference)`: the filer only; status acknowledged, authority_closed or
+  rejected. Errors: `not_found`, `invalid_input`, `unchanged`. `remove_complaint(p_complaint)`: the filer or a moderator.
+- RPC `area_card(p_kind, p_code)` (ward or district, with complaint figures for the last 365 days), `area_index()`,
+  `coverage()`, `district_health(p_district)`, `district_trend(p_district)`: anyone. `issue_timeline` gains `detail`.
+- RPC `staff_list()`, `grant_role(p_email, p_role)`, `revoke_role(p_user, p_role)`: admins. Errors: `forbidden`,
+  `not_found`, `already_has_role`, `own_admin`, `invalid_input`.
+- RPC `edit_my_report(p_issue, p_category, p_title, p_description, p_severity)`, `withdraw_my_report(p_issue)`: the
+  report's author. Errors: `not_found`, `not_editable`, `is_duplicate`, `resubmit_limit`, `too_many_pending`, `invalid_input`.
+- RPC `orphan_photos(p_limit)`: server key only.
 - Storage bucket `issue-images`: upload to `<random uuid>/<random uuid>.<webp|jpg|png>`; owners read through signed URLs.
 - Cloudflare Turnstile (external, optional): script loaded from challenges.cloudflare.com on sign-in pages only.
 - `GET /auth/v1/health` for the setup check.

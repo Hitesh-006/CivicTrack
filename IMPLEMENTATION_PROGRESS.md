@@ -92,7 +92,7 @@
 - [x] Moderation "Follow-up" tab: open issues, longest without action first
 - [x] Six new notification types for the reporter and supporters; two new badges (Fix spotter, Trusted verifier)
 - [x] 14 database tests, 20 deliberate-break checks caught; 10 browser tests; all 8 languages
-- [ ] Migration applied to the hosted project; checked by you with three accounts
+- [x] Migration applied to the hosted project; checked by you with three accounts
 
 ## Phase 9 — My neighbourhood and surveys (complete)
 
@@ -106,26 +106,74 @@
 - [x] 12 database tests, 18 deliberate-break checks caught; 6 browser tests; unit tests for survey drafts; all 8 languages
 - [x] Migration applied to the hosted project; checked by you
 
+## Map: coloured areas when zoomed out (complete)
+
+- [x] Below street zoom (13), the map shows a grid of areas instead of pins; each cell is about 46 px at every zoom (1° at zoom 6, halving per level), so Karnataka-wide views work (minimum zoom 6)
+- [x] Counted in the database over every public report (`area_grid`), so the zoomed-out view is never cut off at 300 rows
+- [x] Colour = share of reported problems fixed (open, plus fixes confirmed in the last year), with the Civic Health Index bands; fewer than 3 reports is faint grey, and places with no reports stay uncoloured
+- [x] Colours are blended into the map ("multiply"), so place names stay readable; hover shows the counts
+- [x] Tapping an area, or a button in the "Most open problems" list beside the map, zooms in until individual reports appear
+- [x] Category and severity filters apply to the areas too; legend explains the colours
+- [x] 3 database tests, 5 deliberate-break checks caught; 2 new browser tests, 5 updated
+- [x] Migration applied to the hosted project; checked by you
+
+## Wards and account tools (complete)
+
+- [x] `wards` table with official boundaries; every report is linked to the ward containing its pin (trigger), existing reports re-linked when wards load
+- [x] Importer `scripts/import-wards.mjs` turns an official KML into a migration, checking names and shapes first
+- [x] Greater Bengaluru 369-ward data (Dec 2025 names, Kannada names included) loaded by migration `20261210130000_gba2025_wards.sql`; all 369 shapes valid, 716 km² in total; ward numbers restart in each corporation, so codes include the corporation (for example `GBA2025-Central-25`)
+- [x] Ward and corporation names shown in Kannada when the app is in Kannada
+- [x] Lint warnings cleared (0 warnings)
+- [x] Map from zoom 10: wards coloured by share fixed (same bands), with names in the hover and in the "Most open problems" list; squares only for reports outside loaded wards, so nothing is counted twice; ward borders at street level
+- [x] My neighbourhood: "My ward" is the default when the home place is in a ward, with the ward's own Civic Health Index and trend (same formula as circles)
+- [x] Team and roles page for admins: grant by account email, remove; own admin role protected; logged
+- [x] Authors can edit a pending report, withdraw a pending or rejected report (photos deleted), and correct a rejected report and send it back (twice at most, not duplicates)
+- [x] Nightly cleanup of photos never attached (GitHub Actions + Storage API, server key kept in GitHub secrets)
+- [x] Landmark note suggested from the map pin (Geoapify reverse geocoding), never overwriting typed text
+- [x] Supabase sign-up and email limits documented in the README
+- [x] 11 database tests, 13 deliberate-break checks caught; 3 script tests; 8 browser tests; all 8 languages
+- [x] Migrations applied to the hosted project; checked by you
+
+## Map: districts where there are no wards (complete)
+
+- [x] `districts` table with official boundaries for all 31 Karnataka districts (LGD, CC0, via github.com/ramSeraph/indian_admin_boundaries), current names (Bengaluru South for Ramanagara since 23 May 2025) and Kannada names; 191 797 km² in total, all shapes valid
+- [x] Every report is linked to its district (trigger); existing reports re-linked when districts load
+- [x] Map below street level: wards are coloured where loaded (from zoom 10), the rest of each district around them is coloured as one area, and squares remain only outside loaded districts; nothing is counted twice
+- [x] Zoomed out past zoom 10, whole districts are coloured and listed ("Districts in view")
+- [x] Importer `scripts/import-districts.mjs` (LGD file + names list in `scripts/data/`), so other states can be added the same way
+- [x] 4 database tests, 2 deliberate-break checks caught; 2 browser tests; all 8 languages
+- [x] Migrations applied to the hosted project; checked by you
+
+## Close the loop: complaints, sharing and report cards (complete)
+
+- [x] Issue page "Take it to the authority": a ready complaint (category, ward or district, location with map link, details, days open, supporters, link to photos), editable, in English or Kannada (or the app's language), copied or opened straight in WhatsApp or email
+- [x] Official channels for the place and category, each with the date checked and its source: GBA WhatsApp 94806 85700 and 1533, BWSSB WhatsApp 87622 28888 and 1916 (water and sewage), Janaspandana portal and 1902 for all of Karnataka; the Sahaaya app is left out because it was pulled from app stores
+- [x] Residents record complaints they filed (authority, complaint number, date); shown in public by role only; the filer says what the authority did (taken up, says fixed, turned down); "days without an answer"; when the authority says fixed but neighbours have not confirmed, the page says so and points to the after-photo check
+- [x] Complaints appear in the public history; followers are told when a complaint is filed or answered; filer or moderator can remove a record (moderator removals logged); 10 a day per person; no duplicates per authority
+- [x] Share on WhatsApp (ready text with link), copy link, and a 1080 × 1080 image card drawn in the browser (photo, status, days open, supporters, complaints), shared through the phone's share sheet or saved
+- [x] Public report cards for all 369 wards and 31 districts (/wards/…, /districts/…): Civic Health Index, trend, open problems, and how complaints went (filed, answered, no answer after 30 days, closed by the authority while still open), with a share image
+- [x] Report cards page (/areas): where official areas and checked channels exist, and search by name (English or Kannada) or ward number
+- [x] Fixed: map tooltips and pin text used the placeholder name `lng`, which i18next treats as a language switch, so they always showed in English; renamed, with a test that forbids reserved names
+- [x] 6 database tests, 12 deliberate-break checks caught; 15 unit tests; 9 browser tests with accessibility scans; all 8 languages
+- [x] Migration applied to the hosted project; checked by you
+
 ## Phases 10–12
 
 Not started.
 
 ## Known limitations
 
-- The neighbourhood is a circle around the home place, not a ward: ward boundaries are not loaded yet. Survey eligibility uses the home place people enter; it cannot be verified.
+- Wards are loaded only for Greater Bengaluru and districts only for Karnataka; elsewhere the neighbourhood is a circle and the map uses squares. District shapes are simplified (about 20 m), so a pin right on a district border can be counted in the neighbouring district. Survey eligibility uses the home place people enter; it cannot be verified.
 - The Civic Health Index measures how reported problems get fixed, not how many problems exist; areas with few CivicTrack users show "not enough reports".
 - "After" photos are public as soon as a claim is made, before anyone checks them; moderators can remove a claim and its photos. Location of a claim photo is not verified (EXIF is stripped for privacy).
 - Recurrence uses distance and category only (50 m, one year); road-segment matching comes with the road-segment analysis phase.
-- Escalations are records of complaints filed elsewhere; there is no integration with BBMP Sahaaya or other systems.
-- Ward and locality boundaries are not loaded (no verified, licensed dataset chosen yet); `localities` is empty.
-- Roles are granted with SQL (see README); there is no role-management screen yet.
-- A rejected report cannot be appealed or edited; the resident can submit a corrected report.
-- Photos that were uploaded but never attached to a report (for example, the tab closed mid-submit) remain until a cleanup job exists; they count toward the 30 uploads a day.
-- No reverse geocoding: the landmark note is typed or taken from a search result. It is not shown publicly yet.
-- Upload-then-delete churn and orphan photos need a cleanup job and byte quota (planned for the deployment phase).
-- A report cannot be edited or withdrawn by its author yet.
+- Complaints are filed by residents through official channels and recorded here by hand; CivicTrack has no connection to Sahaaya, Janaspandana or other systems and cannot check complaint numbers or statuses. Official numbers change; they are checked by hand and dated.
+- Link previews on WhatsApp show the site's general title, not each issue, because the app is a single-page site without a server to build per-page previews; the share image carries the details instead.
 - Report limits are checked in the database; Turnstile is the only protection against automated sign-ups until Supabase Auth limits are tuned.
-- Severity and community-activity map layers, and road-segment analysis, come in later phases.
+- Road-segment analysis comes in a later phase.
+- Unattached photos still count toward the 30 uploads a day until the nightly cleanup removes them; there is no per-user byte quota yet.
+- The landmark note is not shown publicly; only the reporter and moderators see it.
+- Only the first admin must be created with SQL.
 - Locality is free text at registration; a verified place is chosen on the map page.
 - Browser tests mock Supabase and Geoapify; real-service behaviour is checked by hand.
 - Dark mode is not styled.

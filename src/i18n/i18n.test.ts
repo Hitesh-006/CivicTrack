@@ -54,6 +54,12 @@ describe('translation files', () => {
 })
 
 describe('english file', () => {
+  it('uses no placeholder names that i18next reserves as options (they would switch language or namespace)', () => {
+    const reserved = ['lng', 'lngs', 'ns', 'context', 'defaultValue', 'fallbackLng', 'replace']
+    const clashes = Object.entries(english).filter(([, text]) => placeholders(text).some((p) => reserved.includes(p!)))
+    expect(clashes).toEqual([])
+  })
+
   it('has a label for every category, status and severity step', () => {
     for (const c of categories) expect(english[`category.${c}`]).toBeTruthy()
     for (const s of ['PENDING_REVIEW', 'APPROVED', 'REJECTED', 'IN_PROGRESS', 'RESOLUTION_PENDING_VERIFICATION', 'RESOLVED', 'RECURRING']) {

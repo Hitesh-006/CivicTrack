@@ -16,5 +16,5 @@ export function useRoles() {
     staleTime: 5 * 60_000,
   })
   const roles = query.data ?? []
-  return { ...query, roles, isModerator: roles.includes('moderator') || roles.includes('admin') }
+  return { ...query, roles, isModerator: roles.includes('moderator') || roles.includes('admin'), isAdmin: roles.includes('admin') }
 }

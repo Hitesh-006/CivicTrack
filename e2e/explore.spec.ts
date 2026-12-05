@@ -41,6 +41,13 @@ async function logIn(page: Page) {
 const options = (page: Page) => page.getByRole('listbox', { name: 'Matching places' }).getByRole('option')
 const search = (page: Page) => page.getByRole('combobox', { name: 'Search for a locality' })
 
+/** Choosing a place zooms to street level, where individual reports are shown. */
+async function goToStreet(page: Page) {
+  await search(page).fill('jayan')
+  await expect(options(page)).toHaveCount(2)
+  await options(page).first().click()
+}
+
 test('search waits for three letters, then suggests places and caches repeats', async ({ page }) => {
   await mockSupabase(page)
   const searches = await mockGeoapify(page)
@@ -125,6 +132,7 @@ test('the map has an accessible name and a full list is flagged', async ({ page 
   await mockSupabase(page, { issues: many })
   await mockGeoapify(page)
   await page.goto('/explore')
+  await goToStreet(page)
   await expect(page.getByRole('region', { name: 'Map of verified issues' })).toBeVisible()
   await expect(page.getByText('Showing the newest 300 issues.')).toBeVisible()
 })
@@ -133,6 +141,7 @@ test('selecting an issue shows its details', async ({ page }) => {
   await mockSupabase(page, { issues })
   await mockGeoapify(page)
   await page.goto('/explore')
+  await goToStreet(page)
   await page.getByRole('button', { name: /Pothole on 5th Main/ }).first().click()
   const detail = page.getByRole('region', { name: 'Pothole on 5th Main' })
   await expect(detail.getByText('Open', { exact: true })).toBeVisible()
@@ -146,6 +155,7 @@ test('filters are sent to the database', async ({ page }) => {
   const calls = await mockSupabase(page, { issues })
   await mockGeoapify(page)
   await page.goto('/explore')
+  await goToStreet(page)
   await page.locator('label', { hasText: 'Pothole' }).click()
   await expect(page.getByLabel('Pothole', { exact: true })).toBeChecked()
   await page.getByLabel('Minimum severity').selectOption('3')
@@ -161,6 +171,8 @@ test('empty areas say so', async ({ page }) => {
   await mockSupabase(page)
   await mockGeoapify(page)
   await page.goto('/explore')
+  await expect(page.getByText('No approved reports in this view.')).toBeVisible()
+  await goToStreet(page)
   await expect(page.getByText('No verified issues in this view.')).toBeVisible()
 })
 
@@ -231,8 +243,48 @@ test('explore fits a phone and has no accessibility violations', async ({ page }
   await search(page).fill('jayan')
   await expect(options(page)).toHaveCount(2)
   await search(page).press('ArrowDown')
+  await search(page).press('Enter')
   await page.getByRole('button', { name: /Pothole on 5th Main/ }).first().waitFor()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
   const violations = (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()).violations
   expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([])
+})
+
+const cells = [
+  // Cells of 1/32° at zoom 11 around Bengaluru: x = floor(lng × 32), y = floor(lat × 32).
+  { cell_x: 2483, cell_y: 413, open_count: 6, overdue_count: 2, fixed_count: 1, worst_severity: 5, fixed_share: 14 },
+  { cell_x: 2484, cell_y: 414, open_count: 1, overdue_count: 0, fixed_count: 4, worst_severity: 2, fixed_share: 80 },
+  { cell_x: 2482, cell_y: 415, open_count: 1, overdue_count: 0, fixed_count: 0, worst_severity: 3, fixed_share: null },
+]
+
+test('zoomed out, the map colours areas instead of piling up pins, and filters apply', async ({ page }) => {
+  const calls = await mockSupabase(page, { issues, cells })
+  await mockGeoapify(page)
+  await page.goto('/explore')
+  await expect(page.locator('path.area-cell')).toHaveCount(3)
+  await expect(page.locator('.leaflet-marker-icon')).toHaveCount(0)
+  expect(calls.some((c) => c.path === '/rest/v1/rpc/issues_in_bounds')).toBe(false)
+  expect(calls.find((c) => c.path === '/rest/v1/rpc/area_grid')?.body).toMatchObject({ cell_deg: 0.03125, categories: null })
+  await expect(page.getByText('Area colour: share of reported problems fixed')).toBeVisible()
+  const aside = page.getByRole('complementary', { name: 'Issues in view' })
+  await expect(aside.getByText('8', { exact: true })).toBeVisible() // open problems in view
+  await expect(aside.getByRole('button')).toHaveCount(3)
+  await expect(aside.getByRole('button').first()).toContainText('6 open, 1 fixed')
+  await expect(aside.getByRole('button').first()).toContainText('Mostly still open')
+
+  const violations = (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()).violations
+  expect(violations).toEqual([])
+
+  await page.locator('label', { hasText: 'Pothole' }).click()
+  await expect.poll(() => calls.filter((c) => c.path === '/rest/v1/rpc/area_grid').at(-1)?.body?.categories).toEqual(['pothole'])
+})
+
+test('choosing an area zooms in until individual problems appear', async ({ page }) => {
+  const calls = await mockSupabase(page, { issues, cells })
+  await mockGeoapify(page)
+  await page.goto('/explore')
+  await page.getByRole('complementary', { name: 'Issues in view' }).getByRole('button').first().click()
+  await expect.poll(() => calls.some((c) => c.path === '/rest/v1/rpc/issues_in_bounds')).toBe(true)
+  await expect(page.locator('path.area-cell')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /Pothole on 5th Main/ }).first()).toBeVisible()
 })

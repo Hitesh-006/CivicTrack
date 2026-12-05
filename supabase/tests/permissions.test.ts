@@ -322,7 +322,7 @@ describe('issues and spatial queries', () => {
     const { rows } = await db.query(`
       select proname, has_function_privilege('stranger', oid, 'execute') as allowed,
              has_function_privilege('anon', oid, 'execute') as anon_allowed
-      from pg_proc where pronamespace = 'public'::regnamespace and proname like 'issues\_%' order by proname`)
+      from pg_proc where pronamespace = 'public'::regnamespace and proname like 'issues\\_%' order by proname`)
     expect(rows).toEqual([
       { proname: 'issues_in_bounds', allowed: false, anon_allowed: true },
       { proname: 'issues_nearby', allowed: false, anon_allowed: true },
@@ -1401,5 +1401,426 @@ describe('surveys', () => {
         and proname in ('area_health', 'area_trend', 'create_survey', 'close_survey', 'surveys_for_me', 'answer_survey', 'survey_results')
       order by proname`)
     expect(rows).toEqual([{ proname: 'area_health' }, { proname: 'area_trend' }])
+  })
+})
+
+describe('area grid', () => {
+  // Cells of 0.125°: lng 76.0–76.125 is cell x 608, lat 15.0–15.125 is cell y 120.
+  const put = (lng: number, lat: number, status: string, extra = '') =>
+    db.query(`insert into public.issues (category, title, location, status, severity, reviewed_at, resolved_at)
+      values ('pothole', 'Grid test issue', extensions.st_point(${lng}, ${lat})::extensions.geography, '${status}', 3,
+              now() - interval '2 days', ${status === 'RESOLVED' ? "now() - interval '1 day'" : 'null'}) ${extra}`)
+  const grid = (cell = 0.125, extra = '') =>
+    as(null, `select cell_x, cell_y, open_count, overdue_count, fixed_count, worst_severity, fixed_share
+              from area_grid(75.9, 14.9, 76.4, 15.4, ${cell}${extra}) order by cell_y, cell_x`)
+
+  beforeAll(async () => {
+    await put(76.01, 15.01, 'RESOLVED')
+    await put(76.02, 15.02, 'RESOLVED')
+    await put(76.03, 15.03, 'RESOLVED')
+    await put(76.04, 15.04, 'APPROVED')
+    await put(76.13, 15.13, 'IN_PROGRESS')
+    await put(76.14, 15.14, 'RECURRING')
+    await db.query(`insert into public.issues (category, title, location) values ('pothole', 'Pending grid issue', extensions.st_point(76.15, 15.15)::extensions.geography)`)
+    await db.query(`insert into public.issues (category, title, location, status, reviewed_at, resolved_at)
+      values ('pothole', 'Old fix', extensions.st_point(76.16, 15.16)::extensions.geography, 'RESOLVED', now() - interval '500 days', now() - interval '400 days')`)
+    await db.query(`insert into public.issues (category, title, location, status, reviewed_at)
+      values ('garbage', 'Overdue garbage', extensions.st_point(76.17, 15.17)::extensions.geography, 'APPROVED', now() - interval '40 days')`)
+  })
+
+  it('counts open and recently fixed public reports per cell, with a share only from 3 reports', async () => {
+    expect((await grid()).rows).toEqual([
+      { cell_x: 608, cell_y: 120, open_count: 1, overdue_count: 0, fixed_count: 3, worst_severity: 3, fixed_share: 75 },
+      { cell_x: 609, cell_y: 121, open_count: 3, overdue_count: 1, fixed_count: 0, worst_severity: 3, fixed_share: 0 },
+    ])
+  })
+
+  it('applies the category and severity filters', async () => {
+    expect((await grid(0.125, `, array['garbage']::public.issue_category[]`)).rows).toEqual([
+      { cell_x: 609, cell_y: 121, open_count: 1, overdue_count: 1, fixed_count: 0, worst_severity: null, fixed_share: null },
+    ])
+    expect((await grid(0.125, ', null, 3::smallint')).rows.map((r) => r.open_count)).toEqual([1, 2])
+  })
+
+  it('refuses odd cell sizes and windows with too many cells', async () => {
+    await expect(grid(0.07)).rejects.toThrow(/invalid_input/)
+    await expect(as(null, 'select * from area_grid(60, 5, 100, 40, 0.015625)')).rejects.toThrow(/invalid_input/)
+    await expect(as(null, 'select * from area_grid(10, 5, 100, 40, 0.5)')).rejects.toThrow(/invalid_input/)
+    expect((await as(null, 'select count(*)::int as n from area_grid(70, 8, 82, 20, 1)')).rows[0]!.n).toBeGreaterThan(0)
+  })
+})
+
+describe('wards', () => {
+  // Two square wards side by side: 79.00–79.02 and 79.02–79.04 (longitude), 23.00–23.02 (latitude).
+  const square = (w: number) =>
+    `MULTIPOLYGON(((${w} 23, ${w + 0.02} 23, ${w + 0.02} 23.02, ${w} 23.02, ${w} 23)))`
+  let east = ''
+  let west = ''
+  const put = async (lng: number, status: string, category = 'pothole') =>
+    (await db.query<{ id: string; ward_id: string | null }>(
+      `insert into public.issues (category, title, location, status, reviewed_at, resolved_at)
+       values ($1, 'Ward test issue', extensions.st_point($2, 23.01)::extensions.geography, $3::public.issue_status, now() - interval '3 days',
+               case when $3::text = 'RESOLVED' then now() - interval '1 day' end) returning id, ward_id`,
+      [category, lng, status],
+    )).rows[0]!
+
+  it('keeps the ward table closed and links existing reports when wards are loaded', async () => {
+    const early = await put(79.005, 'APPROVED')
+    expect(early.ward_id).toBeNull()
+    const ins = `insert into public.wards (code, number, name, corporation, city, state, boundary, source)
+                 values ($1, $2, $3, 'Test Corporation', 'Testpur', 'Karnataka', extensions.st_geogfromtext($4), 'test') returning id`
+    west = (await db.query<{ id: string }>(ins, ['T-1', 1, 'West Ward', square(79)])).rows[0]!.id
+    east = (await db.query<{ id: string }>(ins, ['T-2', 2, 'East Ward', square(79.02)])).rows[0]!.id
+    expect((await db.query<{ n: number }>('select private.assign_wards() as n')).rows[0]!.n).toBeGreaterThanOrEqual(1)
+    expect((await db.query('select ward_id from public.issues where id = $1', [early.id])).rows).toEqual([{ ward_id: west }])
+    await expect(as(ASHA, 'select * from wards')).rejects.toThrow(/permission denied/)
+    await expect(as(null, `update issues set ward_id = null`)).rejects.toThrow(/permission denied/)
+  })
+
+  it('links new reports to the ward containing the pin, and serves simplified outlines', async () => {
+    expect((await put(79.03, 'APPROVED')).ward_id).toBe(east)
+    expect((await put(79.1, 'APPROVED')).ward_id).toBeNull()
+    const outlines = await as(null, `select code, name, outline ->> 'type' as kind, bbox from ward_outlines() where code like 'T-%' order by code`)
+    expect(outlines.rows.map((r) => [r.code, r.name, r.kind])).toEqual([['T-1', 'West Ward', 'Polygon'], ['T-2', 'East Ward', 'Polygon']])
+    expect((outlines.rows[1]!.bbox as number[]).map((n) => Math.round(n * 1000) / 1000)).toEqual([79.02, 23, 79.04, 23.02])
+    expect((await as(null, 'select name, number from ward_for_point(23.01, 79.035)')).rows).toEqual([{ name: 'East Ward', number: 2 }])
+    expect((await as(null, 'select name from ward_for_point(23.01, 79.5)')).rows).toEqual([])
+    await expect(as(null, 'select * from ward_for_point(95, 79)')).rejects.toThrow(/invalid_input/)
+  })
+
+  it('counts per ward with the same rules as the grid, and the grid can leave ward reports out', async () => {
+    await put(79.006, 'RESOLVED')
+    await put(79.007, 'RESOLVED')
+    await put(79.008, 'IN_PROGRESS', 'garbage')
+    await put(79.009, 'PENDING_REVIEW') // not public: never counted
+    await put(79.009, 'REJECTED')
+    const stats = await as(null, `select ward_id, open_count, fixed_count, fixed_share from ward_stats() where ward_id in ('${west}', '${east}') order by open_count desc`)
+    expect(stats.rows).toEqual([
+      { ward_id: west, open_count: 2, fixed_count: 2, fixed_share: 50 },
+      { ward_id: east, open_count: 1, fixed_count: 0, fixed_share: null },
+    ])
+    expect((await as(null, `select open_count from ward_stats(array['garbage']::public.issue_category[]) where ward_id = '${west}'`)).rows).toEqual([{ open_count: 1 }])
+    const all = await as(null, 'select sum(open_count)::int as n from area_grid(78.9, 22.9, 79.2, 23.1, 0.125)')
+    const outside = await as(null, 'select sum(open_count)::int as n from area_grid(78.9, 22.9, 79.2, 23.1, 0.125, null, null, true)')
+    expect(all.rows[0]!.n).toBe(4)
+    expect(outside.rows[0]!.n).toBe(1)
+  })
+
+  it('gives each ward its own Civic Health Index and trend', async () => {
+    const h = (await as(null, `select published, resolved, open_now, score from ward_health('${west}')`)).rows[0]
+    // 4 published in the ward: below the 5 needed for a score.
+    expect(h).toEqual({ published: 4, resolved: 2, open_now: 2, score: null })
+    expect((await as(null, `select sum(reported)::int as n from ward_trend('${west}')`)).rows).toEqual([{ n: 4 }])
+    await expect(as(null, `select * from ward_health('${crypto.randomUUID()}')`)).rejects.toThrow(/not_found/)
+  })
+})
+
+describe('role management', () => {
+  const NEW = '00000000-0000-0000-0000-000000000801'
+  beforeAll(async () => {
+    await addUser(NEW, { display_name: 'Newcomer' })
+    await db.query(`update auth.users set email = 'New.Comer@example.com' where id = $1`, [NEW])
+  })
+
+  it('lets only admins list, grant and remove roles, finding people by email', async () => {
+    await expect(as(ASHA, 'select * from staff_list()')).rejects.toThrow(/forbidden/)
+    await expect(as(ASHA, `select grant_role('new.comer@example.com', 'moderator')`)).rejects.toThrow(/forbidden/)
+    await expect(as(null, 'select * from staff_list()')).rejects.toThrow(/permission denied/)
+    await expect(as(ADMIN, `select grant_role('nobody@example.com', 'moderator')`)).rejects.toThrow(/not_found/)
+    expect((await as(ADMIN, `select grant_role('  new.comer@EXAMPLE.com ', 'moderator') as id`)).rows).toEqual([{ id: NEW }])
+    await expect(as(ADMIN, `select grant_role('new.comer@example.com', 'moderator')`)).rejects.toThrow(/already_has_role/)
+    const staff = await as(ADMIN, `select display_name, email, roles from staff_list() where user_id = '${NEW}'`)
+    expect(staff.rows).toEqual([{ display_name: 'Newcomer', email: 'New.Comer@example.com', roles: '{moderator}' }])
+    const logged = await db.query(`select actor_id, action from public.audit_logs where target_user_id = $1 order by id`, [NEW])
+    expect(logged.rows).toEqual([{ actor_id: ADMIN, action: 'role_granted' }])
+
+    await as(ADMIN, `select revoke_role('${NEW}', 'moderator')`)
+    await expect(as(ADMIN, `select revoke_role('${NEW}', 'moderator')`)).rejects.toThrow(/not_found/)
+    await expect(as(ADMIN, `select revoke_role('${ADMIN}', 'admin')`)).rejects.toThrow(/own_admin/)
+  })
+})
+
+describe('editing and withdrawing your report', () => {
+  const ME = '00000000-0000-0000-0000-000000000811'
+  const OTHER = '00000000-0000-0000-0000-000000000812'
+  const MOD = '00000000-0000-0000-0000-000000000813'
+  const report = async (status = 'PENDING_REVIEW', extra: Record<string, unknown> = {}) =>
+    (await db.query<{ id: string }>(
+      `insert into public.issues (category, title, location, status, reporter_id, moderation_note, duplicate_of)
+       values ('pothole', 'My own test report', extensions.st_point(80.5, 24.5)::extensions.geography, $1, $2, $3, $4) returning id`,
+      [status, ME, extra.note ?? null, extra.duplicateOf ?? null],
+    )).rows[0]!.id
+  const edit = (uid: string, id: string, title = 'Corrected title here') =>
+    as(uid, `select edit_my_report('${id}', 'garbage', '${title}', 'Now with details', 3::smallint) as s`)
+
+  beforeAll(async () => {
+    for (const [id, name] of [[ME, 'Me'], [OTHER, 'Other'], [MOD, 'Mod']] as const) await addUser(id, { display_name: name })
+    await db.query(`insert into public.user_roles (user_id, role) values ($1, 'moderator')`, [MOD])
+  })
+
+  it('lets the author correct a pending report, and nobody else', async () => {
+    const id = await report()
+    await expect(edit(OTHER, id)).rejects.toThrow(/not_found/)
+    await expect(edit(ME, id, 'Hey')).rejects.toThrow(/invalid_input/)
+    expect((await edit(ME, id)).rows).toEqual([{ s: 'PENDING_REVIEW' }])
+    const row = await db.query('select category, title, description, severity from public.issues where id = $1', [id])
+    expect(row.rows).toEqual([{ category: 'garbage', title: 'Corrected title here', description: 'Now with details', severity: 3 }])
+  })
+
+  it('sends a corrected rejected report back for review, at most twice, never a duplicate', async () => {
+    const id = await report('REJECTED', { note: 'Photo is blurry' })
+    expect((await edit(ME, id)).rows).toEqual([{ s: 'PENDING_REVIEW' }])
+    const row = await db.query('select status, moderation_note, resubmissions from public.issues where id = $1', [id])
+    expect(row.rows).toEqual([{ status: 'PENDING_REVIEW', moderation_note: null, resubmissions: 1 }])
+    const log = await db.query(`select details ->> 'previous_note' as note from public.audit_logs where action = 'issue_resubmitted' and details ->> 'issue_id' = $1`, [id])
+    expect(log.rows).toEqual([{ note: 'Photo is blurry' }])
+    // The moderator sees it again and can decide it.
+    expect((await as(MOD, 'select id from moderation_queue()')).rows.map((r) => r.id)).toContain(id)
+    await as(MOD, `select moderate_issue('${id}', 'reject', 'Still blurry')`)
+    await edit(ME, id)
+    await as(MOD, `select moderate_issue('${id}', 'reject', 'Still blurry')`)
+    await expect(edit(ME, id)).rejects.toThrow(/resubmit_limit/)
+
+    const original = await db.query<{ id: string }>(`insert into public.issues (category, title, location, status) values ('pothole', 'Public original', extensions.st_point(80.5, 24.5)::extensions.geography, 'APPROVED') returning id`)
+    const dup = await report('REJECTED', { duplicateOf: original.rows[0]!.id })
+    await expect(edit(ME, dup)).rejects.toThrow(/is_duplicate/)
+    const live = await report('APPROVED')
+    await expect(edit(ME, live)).rejects.toThrow(/not_editable/)
+  })
+
+  it('lets the author withdraw a pending or rejected report, returning its photos for removal', async () => {
+    const id = await report()
+    const path = `00000000-0000-4000-9000-000000000811/00000000-0000-4000-8000-000000000811.jpg`
+    await as(ME, `insert into storage.objects (bucket_id, name) values ('issue-images', '${path}')`)
+    await db.query('insert into public.issue_images (issue_id, storage_path) values ($1, $2)', [id, path])
+    await expect(as(OTHER, `select withdraw_my_report('${id}')`)).rejects.toThrow(/not_found/)
+    expect((await as(ME, `select withdraw_my_report('${id}') as paths`)).rows).toEqual([{ paths: [path] }])
+    expect((await db.query('select 1 from public.issues where id = $1', [id])).rows).toEqual([])
+    // Now unattached, the owner can delete the file.
+    await as(ME, `delete from storage.objects where name = '${path}'`)
+    expect((await db.query('select 1 from storage.objects where name = $1', [path])).rows).toEqual([])
+    await expect(as(ME, `select withdraw_my_report('${await report('APPROVED')}')`)).rejects.toThrow(/not_editable/)
+  })
+})
+
+describe('orphan photo cleanup', () => {
+  it('lists day-old unattached uploads to the server key only', async () => {
+    const old = '00000000-0000-4000-9000-000000000821/00000000-0000-4000-8000-000000000821.jpg'
+    const fresh = '00000000-0000-4000-9000-000000000821/00000000-0000-4000-8000-000000000822.jpg'
+    await db.query(`insert into storage.objects (bucket_id, name, created_at) values ('issue-images', $1, now() - interval '2 days'), ('issue-images', $2, now())`, [old, fresh])
+    await expect(as(ADMIN, 'select * from orphan_photos()')).rejects.toThrow(/permission denied/)
+    await db.exec('set role service_role')
+    try {
+      const names = (await db.query<{ name: string }>('select name from orphan_photos(1000)')).rows.map((r) => r.name)
+      expect(names).toContain(old)
+      expect(names).not.toContain(fresh)
+      const attached = (await db.query<{ storage_path: string }>('select storage_path from public.issue_images limit 1')).rows[0]
+      if (attached) expect(names).not.toContain(attached.storage_path)
+    } finally {
+      await db.exec('reset role')
+    }
+  })
+})
+
+describe('districts', () => {
+  const put = async (lng: number, lat: number, status = 'APPROVED') =>
+    (await db.query<{ id: string; district_id: string | null; ward_id: string | null }>(
+      `insert into public.issues (category, title, location, status, reviewed_at, resolved_at)
+       values ('pothole', 'District test issue', extensions.st_point($1, $2)::extensions.geography, $3::public.issue_status, now() - interval '2 days',
+               case when $3::text = 'RESOLVED' then now() - interval '1 day' end) returning id, district_id, ward_id`,
+      [lng, lat, status],
+    )).rows[0]!
+  const districtId = async (name: string) =>
+    (await db.query<{ id: string }>('select id from public.districts where name = $1', [name])).rows[0]!.id
+
+  it('loads all 31 Karnataka districts with current names, closed to direct access', async () => {
+    const { rows } = await as(null, `select name, name_local, outline ->> 'type' as kind from district_outlines() order by name`)
+    expect(rows).toHaveLength(31)
+    expect(rows.map((r) => r.name)).toContain('Bengaluru South')
+    expect(rows.map((r) => r.name)).not.toContain('Ramanagara')
+    expect(rows.find((r) => r.name === 'Mandya')).toMatchObject({ name_local: 'ಮಂಡ್ಯ' })
+    await expect(as(ASHA, 'select * from districts')).rejects.toThrow(/permission denied/)
+  })
+
+  it('links reports to their district and, inside Bengaluru, also to their ward', async () => {
+    const mandya = await put(76.8951, 12.5218)
+    expect(mandya.district_id).toBe(await districtId('Mandya'))
+    expect(mandya.ward_id).toBeNull()
+    const mgRoad = await put(77.605, 12.9756)
+    expect(mgRoad.district_id).toBe(await districtId('Bengaluru Urban'))
+    expect(mgRoad.ward_id).not.toBeNull()
+    expect((await put(80.2707, 13.0827)).district_id).toBeNull() // Chennai: no districts loaded there
+  })
+
+  it('cuts loaded wards out of the district shape drawn on the map', async () => {
+    const { rows } = await as(null, `select name, outline_outside_wards is not null as cut from district_outlines() where name in ('Bengaluru Urban', 'Mandya') order by name`)
+    expect(rows).toEqual([{ name: 'Bengaluru Urban', cut: true }, { name: 'Mandya', cut: false }])
+  })
+
+  it('counts per district, leaving out ward reports when asked, and squares only outside districts', async () => {
+    await put(76.9, 12.53, 'RESOLVED')
+    await put(76.91, 12.54, 'RESOLVED')
+    const mandya = await districtId('Mandya')
+    const urban = await districtId('Bengaluru Urban')
+    const all = await as(null, `select district_id, open_count, fixed_count, fixed_share from district_stats() where district_id in ('${mandya}', '${urban}')`)
+    const byId = Object.fromEntries(all.rows.map((r) => [r.district_id, r]))
+    expect(byId[mandya]).toMatchObject({ open_count: 1, fixed_count: 2, fixed_share: 67 })
+    expect((byId[urban]?.open_count as number) ?? 0).toBeGreaterThanOrEqual(1)
+    const outside = await as(null, `select open_count from district_stats(null, null, true) where district_id = '${urban}'`)
+    expect((outside.rows[0]?.open_count as number | undefined) ?? 0).toBeLessThan(byId[urban]!.open_count as number)
+    const grid = await as(null, 'select sum(open_count)::int as n from area_grid(76.5, 12.3, 77.5, 12.8, 0.25, null, null, false, true)')
+    expect(grid.rows).toEqual([{ n: null }])
+  })
+})
+
+describe('closing the loop: complaints with the authority', () => {
+  // MG Road, Bengaluru (inside a GBA ward and Bengaluru Urban); Mandya town; Chennai (nothing loaded).
+  const MG = [77.605, 12.9756]
+  const MANDYA = [76.8951, 12.5218]
+  const CHENNAI = [80.2707, 13.0827]
+  const put = async ([lng, lat]: number[], category = 'pothole', status = 'APPROVED') =>
+    (await db.query<{ id: string }>(
+      `insert into public.issues (category, title, location, status, reviewed_at, reporter_id)
+       values ($1, 'Loop test issue', extensions.st_point($2, $3)::extensions.geography, $4::public.issue_status, now() - interval '2 days', $5)
+       returning id`,
+      [category, lng, lat, status, ASHA],
+    )).rows[0]!.id
+  const channels = async (issue: string) =>
+    (await as(null, `select authority, kind, value from filing_channels('${issue}')`)).rows
+
+  it('offers the city channels first, then the state, matching the category', async () => {
+    const pothole = await put(MG)
+    expect((await channels(pothole)).map((c) => `${c.kind}:${c.value}`)).toEqual([
+      'whatsapp:919480685700', 'phone:1533', 'web:https://ipgrs.karnataka.gov.in/', 'phone:1902',
+    ])
+    const water = await put(MG, 'water_supply')
+    expect((await channels(water)).map((c) => c.value)).toEqual(['918762228888', '1916', 'https://ipgrs.karnataka.gov.in/', '1902'])
+    expect((await channels(await put(MANDYA))).map((c) => c.value)).toEqual(['https://ipgrs.karnataka.gov.in/', '1902'])
+    expect(await channels(await put(CHENNAI))).toEqual([])
+    expect(await channels(await put(MG, 'pothole', 'PENDING_REVIEW'))).toEqual([])
+    const place = await as(null, `select ward_code, district_name, state, local_lang from issue_place('${pothole}')`)
+    expect(place.rows[0]).toMatchObject({ district_name: 'Bengaluru Urban', state: 'Karnataka', local_lang: 'kn' })
+    expect(place.rows[0]!.ward_code).toMatch(/^GBA2025-/)
+    await expect(as(ASHA, 'select * from authority_channels')).rejects.toThrow(/permission denied/)
+  })
+
+  it('records a complaint in public by role only, with checks', async () => {
+    const issue = await put(MG)
+    const gba = (await as(null, `select id from filing_channels('${issue}') where kind = 'whatsapp'`)).rows[0]!.id as string
+    await expect(as(null, `select record_complaint('${issue}', '${gba}', null, '1234567')`)).rejects.toThrow(/permission denied/)
+    await expect(as(BALA, `select record_complaint('${issue}', '${gba}', null, '12 34')`)).rejects.toThrow(/invalid_input/)
+    await expect(as(BALA, `select record_complaint('${issue}', null, null, '1234')`)).rejects.toThrow(/invalid_input/)
+    await expect(as(BALA, `select record_complaint('${issue}', '${gba}', null, '1234', current_date + 5)`)).rejects.toThrow(/invalid_input/)
+    const mandya = await put(MANDYA)
+    await expect(as(BALA, `select record_complaint('${mandya}', '${gba}')`)).rejects.toThrow(/invalid_input/)
+
+    await as(BALA, `select record_complaint('${issue}', '${gba}', 'ignored', 'GBA/2026/1234567')`)
+    await expect(as(BALA, `select record_complaint('${issue}', '${gba}')`)).rejects.toThrow(/duplicate/)
+    await as(ASHA, `select record_complaint('${issue}', null, 'Ward office, Shivajinagar')`)
+
+    const seen = await as(null, `select * from issue_complaints('${issue}')`)
+    expect(seen.rows.map((r) => [r.authority, r.reference, r.filer_role, r.status, r.is_mine, r.kind])).toEqual([
+      ['Greater Bengaluru Authority (GBA)', 'GBA/2026/1234567', 'resident', 'filed', false, 'whatsapp'],
+      ['Ward office, Shivajinagar', null, 'reporter', 'filed', false, null],
+    ])
+    expect(Object.keys(seen.rows[0]!)).not.toContain('filed_by')
+    expect((await as(BALA, `select is_mine from issue_complaints('${issue}') order by authority`)).rows).toEqual([{ is_mine: true }, { is_mine: false }])
+    await expect(as(BALA, 'select * from complaints')).rejects.toThrow(/permission denied/)
+    const timeline = await as(null, `select kind, actor_role, authority, reference from issue_timeline('${issue}') where kind = 'complaint_filed'`)
+    expect(timeline.rows).toHaveLength(2)
+    // The reporter hears about a complaint someone else filed.
+    expect((await as(ASHA, `select kind from my_notifications() where issue_id = '${issue}'`)).rows).toEqual([{ kind: 'issue_escalated' }])
+
+    const pending = await put(MG, 'pothole', 'PENDING_REVIEW')
+    await expect(as(BALA, `select record_complaint('${pending}', null, 'GBA')`)).rejects.toThrow(/not_found/)
+    const fixed = await put(MG, 'pothole', 'RESOLVED')
+    await expect(as(BALA, `select record_complaint('${fixed}', null, 'GBA')`)).rejects.toThrow(/not_open/)
+  })
+
+  it('limits complaints to 10 a day for each person', async () => {
+    const issue = await put(MANDYA)
+    for (let n = 0; n < 10; n++) {
+      await db.query(
+        `insert into public.complaints (issue_id, filed_by, filer_role, authority, filed_on) values ($1, $2, 'resident', $3, current_date)`,
+        [issue, EARLY, `Office ${n}`],
+      )
+    }
+    await expect(as(EARLY, `select record_complaint('${issue}', null, 'One more office')`)).rejects.toThrow(/rate_limit/)
+  })
+
+  it('lets only the filer say what the authority did, and tells followers when it closes', async () => {
+    const issue = await put(MG)
+    const id = (await as(BALA, `select record_complaint('${issue}', null, 'GBA', '998877') as id`)).rows[0]!.id as string
+    await expect(as(ASHA, `select update_complaint('${id}', 'authority_closed')`)).rejects.toThrow(/not_found/)
+    await expect(as(BALA, `select update_complaint('${id}', 'filed')`)).rejects.toThrow(/invalid_input/)
+    await as(BALA, `select update_complaint('${id}', 'acknowledged')`)
+    await expect(as(BALA, `select update_complaint('${id}', 'acknowledged')`)).rejects.toThrow(/unchanged/)
+    await as(BALA, `select update_complaint('${id}', 'authority_closed')`)
+    const row = (await as(null, `select status from issue_complaints('${issue}')`)).rows
+    expect(row).toEqual([{ status: 'authority_closed' }])
+    const events = await as(null, `select kind, detail, reference from issue_timeline('${issue}') where kind like 'complaint%'`)
+    expect(events.rows).toEqual([
+      { kind: 'complaint_filed', detail: null, reference: '998877' },
+      { kind: 'complaint_updated', detail: 'acknowledged', reference: '998877' },
+      { kind: 'complaint_updated', detail: 'authority_closed', reference: '998877' },
+    ])
+    const notes = await as(ASHA, `select kind from my_notifications() where issue_id = '${issue}' order by kind`)
+    expect(notes.rows).toEqual([{ kind: 'complaint_answered' }, { kind: 'issue_escalated' }])
+  })
+
+  it('lets the filer or a moderator remove a complaint, with its history entries', async () => {
+    const issue = await put(MG)
+    const id = (await as(BALA, `select record_complaint('${issue}', null, 'GBA', '5550001') as id`)).rows[0]!.id as string
+    await expect(as(ASHA, `select remove_complaint('${id}')`)).rejects.toThrow(/not_found/)
+    await as(ADMIN, `select remove_complaint('${id}')`)
+    expect((await as(null, `select * from issue_complaints('${issue}')`)).rows).toEqual([])
+    expect((await as(null, `select * from issue_timeline('${issue}') where kind like 'complaint%'`)).rows).toEqual([])
+    const audit = await db.query(`select action from public.audit_logs where action = 'complaint_removed'`)
+    expect(audit.rows.length).toBeGreaterThanOrEqual(1)
+  })
+
+  it('builds public report cards for wards and districts', async () => {
+    const issue = await put(MG)
+    const ward = (await as(null, `select ward_code, district_code from issue_place('${issue}')`)).rows[0]!
+    const id = (await as(BALA, `select record_complaint('${issue}', null, 'GBA card test', '7777') as id`)).rows[0]!.id as string
+    await as(BALA, `select update_complaint('${id}', 'authority_closed')`)
+    const old = await put(MG)
+    await db.query(
+      `insert into public.complaints (issue_id, filed_by, filer_role, authority, filed_on) values ($1, $2, 'resident', 'Old one', current_date - 40)`,
+      [old, ADMIN],
+    )
+
+    const card = (await as(null, `select * from area_card('ward', '${ward.ward_code}')`)).rows[0]!
+    expect(card).toMatchObject({ kind: 'ward', city: 'Bengaluru', local_lang: 'kn' })
+    expect(card.complaints_closed_still_open).toBeGreaterThanOrEqual(1)
+    expect(card.complaints_waiting_30).toBeGreaterThanOrEqual(1)
+    expect(card.complaints_filed).toBeGreaterThanOrEqual(card.complaints_answered as number)
+    const district = (await as(null, `select name, parent, complaints_filed from area_card('district', '${ward.district_code}')`)).rows[0]!
+    expect(district).toMatchObject({ name: 'Bengaluru Urban', parent: 'Karnataka' })
+    expect(district.complaints_filed).toBeGreaterThanOrEqual(card.complaints_filed as number)
+    // A complaint the authority closed on a problem that really is fixed is not "closed but still open".
+    const fixedLater = await put(MG)
+    const done = (await as(BALA, `select record_complaint('${fixedLater}', null, 'GBA', '4444') as id`)).rows[0]!.id as string
+    await as(BALA, `select update_complaint('${done}', 'authority_closed')`)
+    await db.query(`update public.issues set status = 'RESOLVED', resolved_at = now() where id = $1`, [fixedLater])
+    const after = (await as(null, `select * from area_card('ward', '${ward.ward_code}')`)).rows[0]!
+    expect(after.complaints_closed).toBe((card.complaints_closed as number) + 1)
+    expect(after.complaints_closed_still_open).toBe(card.complaints_closed_still_open)
+    expect((await as(null, `select * from area_card('ward', 'NOPE-1')`)).rows).toEqual([])
+    await expect(as(null, `select * from area_card('city', 'x')`)).rejects.toThrow(/invalid_input/)
+
+    const districtId = (await db.query<{ id: string }>(`select id from public.districts where code = $1`, [ward.district_code])).rows[0]!.id
+    const health = (await as(null, `select published, open_now from district_health('${districtId}')`)).rows[0]!
+    expect(health.open_now).toBeGreaterThanOrEqual(2)
+    expect((await as(null, `select count(*)::int as n from district_trend('${districtId}')`)).rows).toEqual([{ n: 6 }])
+
+    const index = await as(null, `select kind, count(*)::int as n from area_index() group by kind order by kind`)
+    expect(index.rows.find((r) => r.kind === 'district')).toEqual({ kind: 'district', n: 31 })
+    expect((index.rows.find((r) => r.kind === 'ward')!.n as number)).toBeGreaterThanOrEqual(369)
+    const coverage = await as(null, `select kind, place, areas, channels from coverage() where place in ('Bengaluru', 'Karnataka')`)
+    expect(coverage.rows).toEqual([
+      { kind: 'wards', place: 'Bengaluru', areas: 369, channels: 4 },
+      { kind: 'districts', place: 'Karnataka', areas: 31, channels: 2 },
+    ])
   })
 })

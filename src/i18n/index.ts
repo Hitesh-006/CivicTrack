@@ -23,11 +23,16 @@ function save(code: LanguageCode) {
   }
 }
 
-export async function setLanguage(code: LanguageCode, remember = true) {
+/** Downloads a language's text without switching to it (for example, to write a complaint in Kannada). */
+export async function ensureLanguage(code: LanguageCode) {
   if (!i18n.hasResourceBundle(code, 'translation')) {
     const load = loaders[`./locales/${code}.json`]
     if (load) i18n.addResourceBundle(code, 'translation', (await load()).default)
   }
+}
+
+export async function setLanguage(code: LanguageCode, remember = true) {
+  await ensureLanguage(code)
   // A missing font only changes how text looks, so it never blocks the switch.
   await languages.find((language) => language.code === code)?.font?.().catch(() => undefined)
   await i18n.changeLanguage(code)

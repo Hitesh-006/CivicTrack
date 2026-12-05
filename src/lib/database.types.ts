@@ -1,3 +1,4 @@
+import type { Geometry } from 'geojson'
 /** Hand-written to match supabase/migrations. Regenerate with the Supabase CLI later. */
 export type AppRole = 'moderator' | 'admin'
 export type IssueCategory =
@@ -107,6 +108,7 @@ export type NotificationKind =
   | 'issue_resolved'
   | 'resolution_disputed'
   | 'issue_recurred'
+  | 'complaint_answered'
 
 export type AppNotification = {
   id: number
@@ -137,6 +139,8 @@ export type TimelineKind =
   | 'resolution_confirmed'
   | 'resolution_disputed'
   | 'resolution_removed'
+  | 'complaint_filed'
+  | 'complaint_updated'
 
 export type ActorRole = 'system' | 'moderator' | 'reporter' | 'resident'
 
@@ -149,6 +153,7 @@ export type TimelineEvent = {
   reference: string | null
   related_issue: string | null
   image_paths: string[]
+  detail: ComplaintAnswer | null
 }
 
 export type ResolutionState = {
@@ -204,6 +209,151 @@ export type AreaHealth = {
   open_by_category: Partial<Record<IssueCategory, number>>
   oldest_open: OldOpenIssue[]
 }
+
+export type AreaCell = {
+  cell_x: number
+  cell_y: number
+  open_count: number
+  overdue_count: number
+  fixed_count: number
+  worst_severity: number | null
+  fixed_share: number | null
+}
+
+export type WardShape = {
+  id: string
+  code: string
+  number: number | null
+  name: string
+  corporation: string | null
+  city: string
+  name_local: string | null
+  corporation_local: string | null
+  local_lang: string | null
+  outline: Geometry
+  bbox: [number, number, number, number]
+}
+
+export type WardStat = {
+  ward_id: string
+  open_count: number
+  overdue_count: number
+  fixed_count: number
+  worst_severity: number | null
+  fixed_share: number | null
+}
+
+export type Ward = Omit<WardShape, 'outline' | 'bbox'>
+
+export type DistrictShape = {
+  id: string
+  code: string
+  name: string
+  name_local: string | null
+  local_lang: string | null
+  state: string
+  outline: Geometry
+  outline_outside_wards: Geometry | null
+  bbox: [number, number, number, number]
+}
+
+export type DistrictStat = Omit<WardStat, 'ward_id'> & { district_id: string }
+
+export type ChannelKind = 'whatsapp' | 'phone' | 'web' | 'email'
+
+export type FilingChannel = {
+  id: string
+  scope: 'city' | 'district' | 'state'
+  authority: string
+  authority_local: string | null
+  kind: ChannelKind
+  value: string
+  note_key: 'water_sewage' | 'escalation' | null
+  source_url: string
+  checked_on: string
+}
+
+export type IssuePlace = {
+  ward_id: string | null
+  ward_code: string | null
+  ward_number: number | null
+  ward_name: string | null
+  ward_name_local: string | null
+  corporation: string | null
+  corporation_local: string | null
+  city: string | null
+  district_id: string | null
+  district_code: string | null
+  district_name: string | null
+  district_name_local: string | null
+  state: string | null
+  local_lang: string | null
+}
+
+/** What the authority did with a complaint, as the person who filed it reports. */
+export type ComplaintAnswer = 'acknowledged' | 'authority_closed' | 'rejected'
+export type ComplaintStatus = 'filed' | ComplaintAnswer
+
+export type Complaint = {
+  id: string
+  authority: string
+  reference: string | null
+  filed_on: string
+  status: ComplaintStatus
+  status_changed_at: string
+  filer_role: Exclude<ActorRole, 'system'>
+  is_mine: boolean
+  kind: ChannelKind | null
+  channel_value: string | null
+}
+
+export type AreaKind = 'ward' | 'district'
+
+export type AreaCard = {
+  id: string
+  kind: AreaKind
+  code: string
+  number: number | null
+  name: string
+  name_local: string | null
+  parent: string | null
+  parent_local: string | null
+  city: string | null
+  state: string
+  local_lang: string | null
+  source: string
+  valid_from: string | null
+  complaints_filed: number
+  complaints_answered: number
+  complaints_closed: number
+  complaints_closed_still_open: number
+  complaints_waiting_30: number
+}
+
+export type AreaIndexEntry = {
+  kind: AreaKind
+  code: string
+  number: number | null
+  name: string
+  name_local: string | null
+  parent: string | null
+  parent_local: string | null
+  city: string | null
+  state: string
+  local_lang: string | null
+}
+
+export type CoverageRow = {
+  kind: 'wards' | 'districts'
+  place: string
+  state: string
+  areas: number
+  source: string
+  valid_from: string | null
+  channels: number
+}
+
+export type StaffMember = { user_id: string; display_name: string | null; email: string; roles: AppRole[]; since: string }
 
 export type TrendMonth = { month: string; reported: number; resolved: number }
 
@@ -326,6 +476,52 @@ export type Database = {
       decide_resolution: { Args: { p_issue: string; p_decision: ClaimDecision; p_note: string }; Returns: IssueStatus }
       followup_queue: { Args: { p_limit?: number }; Returns: FollowupItem[] }
       area_health: { Args: { p_lat: number; p_lng: number; p_radius_m: AreaRadius }; Returns: AreaHealth[] }
+      area_grid: {
+        Args: {
+          min_lng: number
+          min_lat: number
+          max_lng: number
+          max_lat: number
+          cell_deg: number
+          categories: IssueCategory[] | null
+          min_severity: number | null
+          outside_wards?: boolean
+          outside_districts?: boolean
+        }
+        Returns: AreaCell[]
+      }
+      district_outlines: { Args: Record<never, never>; Returns: DistrictShape[] }
+      district_stats: {
+        Args: { categories: IssueCategory[] | null; min_severity: number | null; outside_wards?: boolean }
+        Returns: DistrictStat[]
+      }
+      ward_outlines: { Args: Record<never, never>; Returns: WardShape[] }
+      ward_stats: { Args: { categories: IssueCategory[] | null; min_severity: number | null }; Returns: WardStat[] }
+      ward_for_point: { Args: { p_lat: number; p_lng: number }; Returns: Ward[] }
+      ward_health: { Args: { p_ward: string }; Returns: AreaHealth[] }
+      ward_trend: { Args: { p_ward: string }; Returns: TrendMonth[] }
+      issue_place: { Args: { p_issue: string }; Returns: IssuePlace[] }
+      filing_channels: { Args: { p_issue: string }; Returns: FilingChannel[] }
+      record_complaint: {
+        Args: { p_issue: string; p_channel?: string | null; p_authority?: string | null; p_reference?: string | null; p_filed_on?: string | null }
+        Returns: string
+      }
+      update_complaint: { Args: { p_complaint: string; p_status: ComplaintAnswer; p_reference?: string | null }; Returns: undefined }
+      remove_complaint: { Args: { p_complaint: string }; Returns: undefined }
+      issue_complaints: { Args: { p_issue: string }; Returns: Complaint[] }
+      district_health: { Args: { p_district: string }; Returns: AreaHealth[] }
+      district_trend: { Args: { p_district: string }; Returns: TrendMonth[] }
+      area_card: { Args: { p_kind: AreaKind; p_code: string }; Returns: AreaCard[] }
+      area_index: { Args: Record<never, never>; Returns: AreaIndexEntry[] }
+      coverage: { Args: Record<never, never>; Returns: CoverageRow[] }
+      staff_list: { Args: Record<never, never>; Returns: StaffMember[] }
+      grant_role: { Args: { p_email: string; p_role: AppRole }; Returns: string }
+      revoke_role: { Args: { p_user: string; p_role: AppRole }; Returns: undefined }
+      edit_my_report: {
+        Args: { p_issue: string; p_category: IssueCategory; p_title: string; p_description: string | null; p_severity: number | null }
+        Returns: IssueStatus
+      }
+      withdraw_my_report: { Args: { p_issue: string }; Returns: string[] }
       area_trend: { Args: { p_lat: number; p_lng: number; p_radius_m: AreaRadius }; Returns: TrendMonth[] }
       create_survey: {
         Args: {

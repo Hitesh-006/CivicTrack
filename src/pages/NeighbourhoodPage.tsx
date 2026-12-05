@@ -1,126 +1,52 @@
 import { useQuery } from '@tanstack/react-query'
-import { Clock, MapPin } from 'lucide-react'
+import { MapPin } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { Notice } from '@/components/Notice'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/context'
-import { CategoryDisc, StatusChip } from '@/features/issues/IssueBadges'
-import { band, fetchAreaHealth, fetchAreaTrend, RADII } from '@/features/neighbourhood/api'
+import { fetchAreaHealth, fetchAreaTrend, RADII } from '@/features/neighbourhood/api'
+import { HealthCard, OpenProblems } from '@/features/neighbourhood/HealthCard'
 import { TrendChart } from '@/features/neighbourhood/TrendChart'
 import { getProfile } from '@/features/profile/api'
-import { daysBetween } from '@/features/resolution/api'
 import { fetchSurveys } from '@/features/surveys/api'
-import type { AreaHealth, AreaRadius, IssueCategory } from '@/lib/database.types'
+import { fetchWardForPoint, fetchWardHealth, fetchWardTrend, wardCorporation, wardLabel } from '@/features/wards/api'
+import { currentLanguage } from '@/i18n'
+import type { AreaRadius } from '@/lib/database.types'
 import { cn } from '@/lib/utils'
-
-const bandStyle = {
-  good: { text: 'text-emerald-800', bar: 'bg-emerald-600', chip: 'bg-emerald-100 text-emerald-900' },
-  fair: { text: 'text-amber-800', bar: 'bg-amber-500', chip: 'bg-amber-100 text-amber-900' },
-  poor: { text: 'text-red-800', bar: 'bg-red-600', chip: 'bg-red-100 text-red-900' },
-}
-const MIN_PUBLISHED = 5
-
-function Part({ label, weight, value, fact }: { label: string; weight: number; value: number | null; fact: string }) {
-  const { t } = useTranslation()
-  return (
-    <div className="space-y-1">
-      <div className="flex items-baseline justify-between gap-3 text-sm">
-        <span className="font-medium">
-          {label} <span className="font-normal text-muted-foreground">{t('neighbourhood.weight', { n: weight })}</span>
-        </span>
-        <span className="tabular-nums">{value === null ? t('neighbourhood.noData') : `${value}/100`}</span>
-      </div>
-      <div className="h-1.5 overflow-hidden rounded-full bg-secondary" aria-hidden>
-        {value !== null && <div className={cn('h-full rounded-full', bandStyle[band(value)].bar)} style={{ width: `${value}%` }} />}
-      </div>
-      <p className="text-xs text-muted-foreground">{fact}</p>
-    </div>
-  )
-}
-
-function HealthCard({ h, radiusKm }: { h: AreaHealth; radiusKm: number }) {
-  const { t } = useTranslation()
-  const median = h.median_fix_days === null ? null : Number(h.median_fix_days)
-  const b = h.score === null ? null : band(h.score)
-  return (
-    <section aria-labelledby="chi-title" className="rounded-2xl border bg-card p-5 shadow-sm">
-      <h2 id="chi-title" className="text-lg font-semibold">{t('neighbourhood.chiTitle')}</h2>
-      <p className="text-sm text-muted-foreground">{t('neighbourhood.chiScope', { km: radiusKm })}</p>
-      <div className="mt-4 grid gap-6 md:grid-cols-[minmax(0,13rem)_1fr]">
-        <div>
-          {h.score === null || b === null ? (
-            <div className="rounded-xl border border-dashed p-4">
-              <p className="text-lg font-semibold">{t('neighbourhood.notEnough')}</p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {t('neighbourhood.notEnoughBody', { n: h.published, min: MIN_PUBLISHED })}
-              </p>
-            </div>
-          ) : (
-            <div>
-              <p className={cn('text-6xl font-bold tabular-nums tracking-tight', bandStyle[b].text)}>
-                {h.score}
-                <span className="text-xl font-medium text-muted-foreground">/100</span>
-              </p>
-              <p className={cn('mt-2 inline-block rounded-full px-3 py-1 text-sm font-medium', bandStyle[b].chip)}>
-                {t(`neighbourhood.bands.${b}`)}
-              </p>
-            </div>
-          )}
-        </div>
-        <div className="space-y-4">
-          <Part
-            label={t('neighbourhood.parts.fixRate')}
-            weight={40}
-            value={h.fix_rate_score}
-            fact={h.published === 0 ? t('neighbourhood.facts.nonePublished') : t('neighbourhood.facts.fixRate', { n: h.resolved, total: h.published })}
-          />
-          <Part
-            label={t('neighbourhood.parts.speed')}
-            weight={20}
-            value={h.speed_score}
-            fact={median === null ? t('neighbourhood.facts.noFixes') : t('neighbourhood.facts.speed', { days: median })}
-          />
-          <Part
-            label={t('neighbourhood.parts.backlog')}
-            weight={25}
-            value={h.backlog_score}
-            fact={h.open_now === 0 ? t('neighbourhood.facts.noOpen') : t('neighbourhood.facts.backlog', { n: h.overdue_now, total: h.open_now })}
-          />
-          <Part
-            label={t('neighbourhood.parts.recurrence')}
-            weight={15}
-            value={h.recurrence_score}
-            fact={h.published === 0 ? t('neighbourhood.facts.nonePublished') : t('neighbourhood.facts.recurrence', { n: h.recurrences, total: h.published })}
-          />
-        </div>
-      </div>
-      <details className="mt-5 text-sm">
-        <summary className="cursor-pointer underline">{t('neighbourhood.howTitle')}</summary>
-        <div className="mt-2 max-w-[70ch] space-y-2 text-muted-foreground">
-          <p>{t('neighbourhood.how1', { min: MIN_PUBLISHED })}</p>
-          <p>{t('neighbourhood.how2')}</p>
-          <p>{t('neighbourhood.how3')}</p>
-        </div>
-      </details>
-    </section>
-  )
-}
 
 export function NeighbourhoodPage() {
   const { t } = useTranslation()
   const userId = useAuth().session?.user.id ?? ''
-  const [radius, setRadius] = useState<AreaRadius>(1000)
+  // null means "my ward" (when the home place is inside a loaded ward).
+  const [radius, setRadius] = useState<AreaRadius | null>(null)
   const profile = useQuery({ queryKey: ['profile', userId], queryFn: () => getProfile(userId), enabled: userId !== '' })
   const lat = profile.data?.home_lat ?? null
   const lng = profile.data?.home_lng ?? null
   const ready = lat !== null && lng !== null
-  const health = useQuery({ queryKey: ['area-health', lat, lng, radius], queryFn: () => fetchAreaHealth(lat!, lng!, radius), enabled: ready })
-  const trend = useQuery({ queryKey: ['area-trend', lat, lng, radius], queryFn: () => fetchAreaTrend(lat!, lng!, radius), enabled: ready })
+  const ward = useQuery({ queryKey: ['ward-for', lat, lng], queryFn: () => fetchWardForPoint(lat!, lng!), enabled: ready, staleTime: Infinity })
+  const myWard = ward.data ?? null
+  const decided = ready && !ward.isPending
+  const useWard = radius === null && myWard !== null
+  const circle: AreaRadius = radius ?? 1000
+  const health = useQuery({
+    queryKey: useWard ? ['ward-health', myWard!.id] : ['area-health', lat, lng, circle],
+    queryFn: () => (useWard ? fetchWardHealth(myWard!.id) : fetchAreaHealth(lat!, lng!, circle)),
+    enabled: decided,
+  })
+  const trend = useQuery({
+    queryKey: useWard ? ['ward-trend', myWard!.id] : ['area-trend', lat, lng, circle],
+    queryFn: () => (useWard ? fetchWardTrend(myWard!.id) : fetchAreaTrend(lat!, lng!, circle)),
+    enabled: decided,
+  })
   const surveys = useQuery({ queryKey: ['surveys'], queryFn: fetchSurveys, enabled: ready })
   const openSurveys = surveys.data?.filter((s) => s.is_open && s.in_my_area && !s.answered).length ?? 0
-  const km = radius / 1000
+  const km = circle / 1000
+  const lang = currentLanguage()
+  const scope = useWard
+    ? t('wards.chiScope', { ward: wardLabel(myWard!, t, lang), corporation: wardCorporation(myWard!, lang) })
+    : t('neighbourhood.chiScope', { km })
 
   return (
     <main id="main" className="m-rise mx-auto w-full max-w-4xl px-4 py-8 sm:px-6">
@@ -140,20 +66,33 @@ export function NeighbourhoodPage() {
           <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
             <p className="inline-flex items-center gap-1.5 text-muted-foreground">
               <MapPin aria-hidden className="size-4" />
-              {profile.data?.home_locality_text ?? t('neighbourhood.aroundHome')}
+              {myWard ? t('wards.homeIn', { ward: wardLabel(myWard, t, lang), corporation: wardCorporation(myWard, lang) }) : profile.data?.home_locality_text ?? t('neighbourhood.aroundHome')}
             </p>
             <div role="group" aria-label={t('neighbourhood.radius')} className="inline-flex rounded-full border bg-card p-1">
-              {RADII.map((r) => (
+              {myWard && (
                 <button
-                  key={r}
                   type="button"
-                  aria-pressed={radius === r}
-                  onClick={() => setRadius(r)}
-                  className={cn('rounded-full px-3 py-1 text-sm', radius === r ? 'bg-primary text-primary-foreground' : 'hover:bg-secondary')}
+                  aria-pressed={useWard}
+                  onClick={() => setRadius(null)}
+                  className={cn('rounded-full px-3 py-1 text-sm', useWard ? 'bg-primary text-primary-foreground' : 'hover:bg-secondary')}
                 >
-                  {t('neighbourhood.km', { n: r / 1000 })}
+                  {t('wards.myWard')}
                 </button>
-              ))}
+              )}
+              {RADII.map((r) => {
+                const on = !useWard && circle === r
+                return (
+                  <button
+                    key={r}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => setRadius(r)}
+                    className={cn('rounded-full px-3 py-1 text-sm', on ? 'bg-primary text-primary-foreground' : 'hover:bg-secondary')}
+                  >
+                    {t('neighbourhood.km', { n: r / 1000 })}
+                  </button>
+                )
+              })}
             </div>
           </div>
 
@@ -165,7 +104,12 @@ export function NeighbourhoodPage() {
                 <Button variant="outline" onClick={() => health.refetch()}>{t('common.tryAgain')}</Button>
               </div>
             )}
-            {health.data && <HealthCard h={health.data} radiusKm={km} />}
+            {health.data && <HealthCard h={health.data} scope={scope} />}
+            {useWard && (
+              <Link className="inline-block underline" to={`/wards/${encodeURIComponent(myWard!.code)}`}>
+                {t('cards.myWardCard')}
+              </Link>
+            )}
 
             {openSurveys > 0 && (
               <Link to="/surveys" className="lift block rounded-2xl border-2 border-primary/40 bg-card p-4 font-medium">
@@ -180,41 +124,7 @@ export function NeighbourhoodPage() {
             </section>
 
             {health.data && (
-              <section aria-labelledby="open-title" className="rounded-2xl border bg-card p-5 shadow-sm">
-                <h2 id="open-title" className="text-lg font-semibold">{t('neighbourhood.openTitle', { n: health.data.open_now })}</h2>
-                {health.data.open_now === 0 ? (
-                  <p className="mt-2 text-muted-foreground">{t('neighbourhood.openEmpty', { km })}</p>
-                ) : (
-                  <>
-                    <ul className="mt-3 flex flex-wrap gap-2">
-                      {(Object.entries(health.data.open_by_category) as [IssueCategory, number][])
-                        .sort((a, b) => b[1] - a[1])
-                        .map(([category, n]) => (
-                          <li key={category} className="inline-flex items-center gap-2 rounded-full border px-3 py-1 text-sm">
-                            <CategoryDisc category={category} severity={null} size={22} />
-                            {t(`category.${category}`)}: {n}
-                          </li>
-                        ))}
-                    </ul>
-                    <h3 className="mt-5 font-medium">{t('neighbourhood.waitingLongest')}</h3>
-                    <ul className="mt-2 space-y-2">
-                      {health.data.oldest_open.map((o) => (
-                        <li key={o.id} className="flex items-center gap-3 rounded-xl border px-3 py-2.5">
-                          <CategoryDisc category={o.category} severity={o.severity} size={32} />
-                          <div className="min-w-0 flex-1">
-                            <Link className="block truncate font-medium hover:underline" to={`/issues/${o.id}`}>{o.title}</Link>
-                            <p className="inline-flex items-center gap-1 text-sm text-muted-foreground">
-                              <Clock aria-hidden className="size-3.5" />
-                              {t('resolution.openFor', { n: daysBetween(o.published_at) })}
-                            </p>
-                          </div>
-                          <StatusChip status={o.status} className="shrink-0" />
-                        </li>
-                      ))}
-                    </ul>
-                  </>
-                )}
-              </section>
+              <OpenProblems h={health.data} empty={useWard ? t('wards.openEmpty') : t('neighbourhood.openEmpty', { km })} />
             )}
           </div>
         </>

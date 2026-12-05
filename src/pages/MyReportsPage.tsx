@@ -2,9 +2,11 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { Notice } from '@/components/Notice'
-import { Button, buttonVariants } from '@/components/ui/button'
+import { Button } from '@/components/ui/button'
+import { buttonVariants } from '@/components/ui/button-variants'
 import { CategoryDisc, StatusChip } from '@/features/issues/IssueBadges'
 import { fetchMyIssues, signedPhotoUrls } from '@/features/reports/api'
+import { ReportActions } from '@/features/reports/ReportActions'
 import { formatDate } from '@/i18n/format'
 import { currentLanguage } from '@/i18n'
 
@@ -82,7 +84,7 @@ export function MyReportsPage() {
               {report.place_label && <p className="mt-1 text-sm">{t('myReports.landmark', { place: report.place_label })}</p>}
               {report.description && <p className="mt-2 whitespace-pre-line text-sm">{report.description}</p>}
               <p className="mt-2 text-sm text-muted-foreground">
-                {t('myReports.pin', { lat: report.lat.toFixed(5), lng: report.lng.toFixed(5) })}
+                {t('myReports.pin', { latitude: report.lat.toFixed(5), longitude: report.lng.toFixed(5) })}
               </p>
               {report.image_paths.length > 1 && (
                 <ul className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4">
@@ -100,6 +102,7 @@ export function MyReportsPage() {
                   })}
                 </ul>
               )}
+              <ReportActions report={report} />
               </div>
             </li>
           ))}

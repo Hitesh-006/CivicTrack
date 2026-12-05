@@ -30,7 +30,9 @@
     "status": "System status",
     "profile": "Profile",
     "moderation": "Moderation",
-    "notifications": "Notifications"
+    "notifications": "Notifications",
+    "team": "Team and roles",
+    "areas": "Report cards"
   },
   "layout": {
     "devNote": "CivicTrack is in development. Pilot area: Bengaluru.",
@@ -300,7 +302,8 @@
       "invalid": "The server rejected some details. Check the form and try again.",
       "photo": "A photo could not be uploaded. Remove it or try again.",
       "unknown": "Could not send your report. Check your connection and try again."
-    }
+    },
+    "landmarkSuggested": "Filled in from the map pin. Change it if a nearby landmark is easier to find."
   },
   "location": {
     "legend": "Where is it?",
@@ -341,12 +344,32 @@
     "photosError": "Could not load your photos.",
     "meta": "{{category}} · Severity {{severity}} · Sent {{date}}",
     "landmark": "Landmark: {{place}}",
-    "pin": "Pin: {{lat}}, {{lng}}",
+    "pin": "Pin: {{latitude}}, {{longitude}}",
     "photoAlt": "Photo {{n}} of {{title}}",
     "photoLoading": "Loading photo…",
     "photoMissing": "Photo unavailable",
     "noteLabel": "Moderator's note:",
-    "duplicate": "This was already reported and is on the public map."
+    "duplicate": "This was already reported and is on the public map.",
+    "actions": {
+      "edit": "Edit",
+      "correct": "Correct and send again",
+      "correctHint": "Fix what the moderator pointed out. The report goes back for review; this is possible twice per report.",
+      "withdraw": "Withdraw",
+      "withdrawConfirm": "Withdraw this report? It and its photos are deleted for good.",
+      "withdrawYes": "Yes, withdraw",
+      "formLabel": "Edit “{{title}}”",
+      "save": "Save changes",
+      "resend": "Send for review again",
+      "invalid": "The title needs 5 to 120 characters; details can be up to 2000.",
+      "errors": {
+        "not_editable": "This report can no longer be changed.",
+        "resubmit_limit": "This report has already been sent again twice. Submit a new report instead.",
+        "is_duplicate": "A report rejected as a duplicate cannot be sent again; the original is already on the map.",
+        "too_many_pending": "You already have 10 reports waiting for review. Wait for some to be checked.",
+        "invalid": "Some fields are not valid. Check them and try again.",
+        "unknown": "That did not work. Check your connection and try again."
+      }
+    }
   },
   "timeline": {
     "caption": "Example: the history of one road segment",
@@ -562,7 +585,8 @@
       "resolution_claimed": "Someone says “{{title}}” is fixed. Can you confirm?",
       "issue_resolved": "“{{title}}” is resolved. The fix was confirmed.",
       "resolution_disputed": "Your fix claim on “{{title}}” was not confirmed.",
-      "issue_recurred": "“{{title}}” was fixed, but the problem has been reported again."
+      "issue_recurred": "“{{title}}” was fixed, but the problem has been reported again.",
+      "complaint_answered": "The authority answered a complaint about “{{title}}”. Check whether it is really fixed."
     }
   },
   "contributions": {
@@ -619,7 +643,9 @@
       "resolution_claimed": "Marked as fixed; neighbours asked to confirm",
       "resolution_confirmed": "Fix confirmed: resolved",
       "resolution_disputed": "Fix not confirmed: still there",
-      "resolution_removed": "Fix claim removed by a moderator"
+      "resolution_removed": "Fix claim removed by a moderator",
+      "complaint_filed": "Complaint filed with an authority",
+      "complaint_updated": "Complaint updated"
     },
     "roles": {
       "system": "CivicTrack, automatically",
@@ -632,7 +658,13 @@
     "escalatedRef": "Filed with {{authority}}, complaint number {{reference}}",
     "openNewReport": "See the new report",
     "openEarlier": "See the earlier issue",
-    "afterPhotoAlt": "After-repair photo {{n}} of {{title}}"
+    "afterPhotoAlt": "After-repair photo {{n}} of {{title}}",
+    "answers": {
+      "acknowledged": "The authority took up the complaint",
+      "authority_closed": "The authority says it is fixed",
+      "rejected": "The authority turned the complaint down"
+    },
+    "complaintRef": "{{authority}}, complaint number {{reference}}"
   },
   "resolution": {
     "title": "Progress",
@@ -817,6 +849,251 @@
       "promptError": "Write the question in 5 to 200 characters.",
       "optionsError": "Give 2 to 6 different options, each up to 60 characters.",
       "publish": "Publish survey"
+    }
+  },
+  "areas": {
+    "title": "Areas in view",
+    "zoomHint": "Tap a coloured area, or zoom in, to see each problem.",
+    "open": "Open problems",
+    "fixed": "Fixed in the last year",
+    "none": "No approved reports in this view.",
+    "mostOpen": "Most open problems",
+    "itemTitle": "{{open}} open, {{fixed}} fixed",
+    "near": "near {{latitude}}, {{longitude}}",
+    "tones": {
+      "good": "Mostly fixed",
+      "fair": "Partly fixed",
+      "poor": "Mostly still open",
+      "few": "Too few reports to judge"
+    },
+    "legendTitle": "Area colour: share of reported problems fixed",
+    "legend": {
+      "good": "70 % or more fixed",
+      "fair": "40–69 % fixed",
+      "poor": "Under 40 % fixed",
+      "few": "Fewer than 3 reports"
+    },
+    "legendNote": "Wards where official ward maps are loaded (Bengaluru), districts elsewhere in Karnataka, squares outside. Counts open problems and fixes confirmed in the last year. Uncoloured places have no approved reports; that does not mean they have no problems.",
+    "tooltip": "{{open}} open ({{overdue}} waiting over 30 days), {{fixed}} fixed: {{share}} % fixed",
+    "tooltipFew": "{{open}} open, {{fixed}} fixed: too few reports to judge"
+  },
+  "wards": {
+    "title": "Wards in view",
+    "label": "{{name}} (ward {{n}})",
+    "myWard": "My ward",
+    "homeIn": "Your home is in {{ward}}, {{corporation}}",
+    "chiScope": "{{ward}}, {{corporation}}, from public reports in the last 180 days.",
+    "openEmpty": "No open issues in your ward.",
+    "tooltip": "{{name}}: {{open}} open ({{overdue}} waiting over 30 days), {{fixed}} fixed, {{share}} % fixed",
+    "tooltipFew": "{{name}}: {{open}} open, {{fixed}} fixed, too few reports to judge",
+    "tooltipNone": "{{name}}: no approved reports"
+  },
+  "team": {
+    "title": "Team and roles",
+    "intro": "Moderators review reports, comments and fix claims. Admins can also add and remove team members. Every change is logged.",
+    "adminsOnly": "Only admins can manage the team.",
+    "addTitle": "Give someone a role",
+    "email": "Their account email",
+    "emailHint": "They must already have a CivicTrack account with this email.",
+    "role": "Role",
+    "roles": {
+      "moderator": "Moderator",
+      "admin": "Admin"
+    },
+    "grant": "Give role",
+    "granted": "{{email}} is now a {{role}}.",
+    "revoked": "Role removed.",
+    "listTitle": "Current team",
+    "noName": "No display name",
+    "you": "(you)",
+    "since": "On the team since {{date}}",
+    "remove": "Remove",
+    "removeLabel": "Remove the {{role}} role from {{name}}",
+    "errors": {
+      "forbidden": "Only admins can do that.",
+      "not_found": "No CivicTrack account uses that email.",
+      "already_has_role": "They already have that role.",
+      "own_admin": "You cannot remove your own admin role. Ask another admin.",
+      "invalid": "Enter a valid email.",
+      "unknown": "That did not work. Check your connection and try again."
+    }
+  },
+  "districts": {
+    "label": "{{name}} district",
+    "title": "Districts in view"
+  },
+  "share": {
+    "label": "Share",
+    "issueTitle": "Tell your neighbours",
+    "areaTitle": "Share this report card",
+    "areaHint": "Send it to your residents' group or your councillor. Everything on it comes from public reports.",
+    "whatsapp": "Share on WhatsApp",
+    "image": "Share as image",
+    "making": "Making image…",
+    "copyLink": "Copy link",
+    "copied": "Link copied.",
+    "downloaded": "Image saved. Attach it in WhatsApp or anywhere else.",
+    "shared": "Shared.",
+    "copyFailed": "Could not copy. Select the text and copy it yourself.",
+    "imageFailed": "Could not make the image. Try again, or share the link instead.",
+    "issue": {
+      "headline": "{{category}}: {{title}}",
+      "where": "Where: {{place}}",
+      "open": "Open for {{n}} days. Residents supporting it: {{supporters}}.",
+      "fixed": "Fixed and confirmed by neighbours.",
+      "see": "Photos and updates: {{url}}"
+    },
+    "area": {
+      "headline": "{{place}}, {{parent}}: civic report card",
+      "counts": "Open problems: {{open}}. Fixed in the last 6 months: {{fixed}}.",
+      "score": "Civic Health Index: {{score}}/100 ({{band}}).",
+      "closedOpen": "Complaints the authority closed while the problem is still there: {{n}}.",
+      "see": "See the details: {{url}}"
+    },
+    "card": {
+      "daysOpen": "days open",
+      "daysSinceReport": "days since it was reported",
+      "supporters": "residents support it",
+      "complaints": "complaints filed with the authority",
+      "score": "Civic Health {{score}}/100 · {{band}}",
+      "openNow": "open problems",
+      "fixed180": "fixed in the last 6 months",
+      "closedOpen": "closed by the authority but not fixed"
+    }
+  },
+  "complaints": {
+    "title": "Take it to the authority",
+    "intro": "CivicTrack does not send complaints for you. Send the message below through an official channel, then add the complaint number here so everyone can follow it.",
+    "introResolved": "This problem is fixed. Complaints filed while it was open are listed here.",
+    "filedTitle": "Complaints filed: {{n}}",
+    "trustNote": "Residents add these themselves. CivicTrack cannot check complaint numbers with the authority.",
+    "loadError": "Could not load complaint details. Try again later.",
+    "step1": "1. The message",
+    "step2": "2. Send it to the authority",
+    "step3": "3. Add the complaint number",
+    "messageLanguage": "Language of the message",
+    "messageLabel": "Message to the authority (you can edit it)",
+    "copy": "Copy message",
+    "copied": "Message copied.",
+    "photoTip": "On WhatsApp, attach a photo too. The link in the message also shows the photos.",
+    "noChannels": "We have no checked official channel for this place yet. You can still file with your local office and add the number below.",
+    "seeCoverage": "See where channels are available.",
+    "wrongNumber": "Numbers change. If one does not work, tell a moderator in a comment.",
+    "loginToRecord": "Log in to add the complaint number",
+    "checked": "Checked {{date}}.",
+    "source": "Source",
+    "open": {
+      "whatsapp": "WhatsApp {{number}}",
+      "phone": "Call {{number}}",
+      "web": "Open the complaint website",
+      "email": "Write an email"
+    },
+    "notes": {
+      "water_sewage": "Water supply, sewage and overflowing manholes.",
+      "escalation": "Karnataka's grievance system. Use it when the local office does not act; it gives a grievance ID."
+    },
+    "number": "Complaint number {{reference}}",
+    "noNumber": "No complaint number given",
+    "filedBy": "{{who}}, filed {{date}}",
+    "status": {
+      "filed": "Waiting for an answer",
+      "acknowledged": "Taken up",
+      "authority_closed": "Authority says fixed",
+      "rejected": "Turned down"
+    },
+    "waiting": "Days without an answer: {{n}}",
+    "waitingToday": "Filed today",
+    "closedButOpen": "The authority says this is fixed, but neighbours have not confirmed it. If it is fixed, add an after photo under Progress. If not, ask them to reopen complaint {{reference}}.",
+    "closedButOpenNoRef": "The authority says this is fixed, but neighbours have not confirmed it. If it is fixed, add an after photo under Progress. If not, ask them to reopen the complaint.",
+    "whatHappened": "What did the authority do?",
+    "answers": {
+      "acknowledged": "They took it up",
+      "authority_closed": "They say it is fixed",
+      "rejected": "They turned it down"
+    },
+    "remove": "Remove this record",
+    "removeConfirm": "Yes, remove it",
+    "recordTitle": "Filed a complaint? Add it here",
+    "recordHint": "Only people who filed should add one. Your name is never shown; others see \"a resident\" or \"the reporter\".",
+    "where": "Where you filed it",
+    "channelOption": "{{authority}} ({{how}})",
+    "kinds": {
+      "whatsapp": "WhatsApp",
+      "phone": "phone",
+      "web": "website",
+      "email": "email"
+    },
+    "otherOffice": "Another office",
+    "officeName": "Name of the office",
+    "officeHint": "For example: Ward office, Shivajinagar. 2 to 100 characters.",
+    "reference": "Complaint number (if you got one)",
+    "referenceHint": "Letters, digits and / # . _ - only, no spaces.",
+    "filedOn": "Date you filed it",
+    "dateHint": "Choose today or an earlier date.",
+    "saved": "Added. Everyone can now follow this complaint.",
+    "saving": "Adding…",
+    "save": "Add complaint",
+    "errors": {
+      "duplicate": "You already added a complaint to this authority for this problem.",
+      "rate_limit": "You have added 10 complaints today. Try again tomorrow.",
+      "not_open": "This problem is already fixed.",
+      "not_found": "This problem or complaint is no longer available.",
+      "unchanged": "Nothing changed.",
+      "invalid": "Check the details and try again.",
+      "forbidden": "Log in again to do this.",
+      "unknown": "Something went wrong. Try again."
+    },
+    "message": {
+      "subject": "Complaint: {{category}} – {{title}}",
+      "area": "Area: {{place}}",
+      "location": "Location: {{latitude}}, {{longitude}} (map: {{map}})",
+      "details": "Details: {{text}}",
+      "reported": "Reported by residents on CivicTrack on {{date}}, open for {{days}} days. Residents supporting it: {{n}}.",
+      "photos": "Photos and updates: {{url}}",
+      "ask": "Please fix this and share the complaint number. Thank you."
+    }
+  },
+  "cards": {
+    "title": "Report cards",
+    "intro": "A public report card for every ward and district where official boundaries are loaded: how many problems are open, how fast they get fixed, and how complaints to the authority went. Built only from approved reports.",
+    "coverageTitle": "Where CivicTrack has official areas",
+    "loadError": "Could not load report cards. Try again.",
+    "wardsLoaded": "Wards: {{n}}",
+    "districtsLoaded": "Districts: {{n}}",
+    "wardsMeaning": "Official ward map: the map, report cards and My neighbourhood work ward by ward.",
+    "districtsMeaning": "Official district map: places outside city wards are shown and counted by district.",
+    "channels": "Checked official complaint channels: {{n}}",
+    "noChannels": "No checked complaint channels yet.",
+    "boundary": "Boundaries: {{source}}, in force from {{date}}.",
+    "boundaryUndated": "Boundaries: {{source}}.",
+    "elsewhere": "Elsewhere in India you can still report problems and follow them; the map uses squares there. More cities are added as official ward maps are published.",
+    "findTitle": "Find a report card",
+    "searchLabel": "Ward or district",
+    "searchHint": "Type a name (English or local language) or a ward number.",
+    "noMatch": "No ward or district matches.",
+    "matches": "Matches: {{n}}",
+    "more": "Showing the first {{n}}. Type more to narrow it down.",
+    "districtsGroup": "Districts of {{state}} ({{n}})",
+    "wardsGroup": "Wards of {{group}} ({{n}})",
+    "cardFor": "Report card: {{place}}",
+    "myWardCard": "Open my ward's public report card",
+    "notFoundTitle": "Report card not found",
+    "notFound": "There is no ward or district with this code. It may have been renamed when boundaries changed.",
+    "allCards": "See all report cards",
+    "breadcrumb": "You are here",
+    "districtOf": "District of {{state}}",
+    "districtIncludesWards": "Counts every approved report in the district, including reports inside city wards.",
+    "chiScope": "{{place}}, from public reports in the last 180 days.",
+    "openEmpty": "No open problems reported here.",
+    "authority": {
+      "title": "Complaints to the authority",
+      "scope": "Complaints residents filed in the last 12 months, as they recorded them on CivicTrack.",
+      "none": "No complaints recorded here yet.",
+      "filed": "filed",
+      "answered": "answered by the authority",
+      "waiting": "no answer after 30 days",
+      "closedOpen": "closed by the authority, problem still open",
+      "note": "\"Closed but still open\" means the authority marked the complaint done while neighbours have not confirmed a fix on CivicTrack."
     }
   }
 }
