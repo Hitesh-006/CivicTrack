@@ -47,7 +47,7 @@
   Survey tables are closed to the API roles. Only moderators create or close surveys (logged in `audit_logs`). Answers
   are stored in a table with no user id or time; a separate table records who answered, only to prevent double answers.
   Results are totals, released only after 5 answers. A resident's home place is never shown to others.
-- Complaints: CivicTrack never contacts an authority. Complaint records are written only through
+- Complaints: Drushtikona never contacts an authority. Complaint records are written only through
   `record_complaint` / `update_complaint` / `remove_complaint`, which check sign-in, ownership, issue status, input
   format and a daily limit in the database. The person who filed is never exposed (only "a resident", "the reporter"
   or "a moderator"). Official channels are written only by migrations, each with its source and check date. Share

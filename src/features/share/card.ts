@@ -188,8 +188,8 @@ function draw(ctx: CanvasRenderingContext2D, spec: CardSpec, photo: HTMLImageEle
   ctx.fillRect(0, footerTop, CARD_SIZE, CARD_SIZE - footerTop)
   ctx.fillStyle = ink.brand
   ctx.font = font(800, 38)
-  ctx.fillText('CivicTrack', PAD, footerTop + 72)
-  const brandWidth = ctx.measureText('CivicTrack').width
+  ctx.fillText('Drushtikona', PAD, footerTop + 72)
+  const brandWidth = ctx.measureText('Drushtikona').width
   ctx.fillStyle = ink.muted
   ctx.font = font(500, 28)
   const url = wrapLines(spec.footer, inner - brandWidth - 40, 1, (s) => ctx.measureText(s).width)[0] ?? ''

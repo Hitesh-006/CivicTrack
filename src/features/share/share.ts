@@ -38,5 +38,5 @@ export function fileSlug(title: string) {
     .replace(/[^\p{L}\p{M}\p{N}]+/gu, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 50)
-  return slug || 'civictrack'
+  return slug || 'drushtikona'
 }

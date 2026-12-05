@@ -137,7 +137,7 @@ test('moderators record an escalation and work started, and settle a fix check w
   await page.goto(`/issues/${ID}`)
   const tools = page.getByRole('region', { name: 'Moderator actions' })
   await tools.getByRole('button', { name: 'Record an escalation' }).click()
-  await expect(tools).toContainText('CivicTrack does not contact authorities.')
+  await expect(tools).toContainText('Drushtikona does not contact authorities.')
   await tools.getByRole('button', { name: 'Save escalation' }).click()
   await expect(tools.getByText('Fill in the required fields.')).toBeVisible()
   await tools.getByLabel('Filed with').fill('BBMP Sahaaya')

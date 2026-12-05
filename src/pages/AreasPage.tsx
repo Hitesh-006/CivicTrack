@@ -21,7 +21,7 @@ function groupBy<T>(items: T[], key: (item: T) => string) {
   return [...groups.entries()]
 }
 
-/** Where CivicTrack has official areas, and a report card for each ward and district. */
+/** Where Drushtikona has official areas, and a report card for each ward and district. */
 export function AreasPage() {
   const { t } = useTranslation()
   const lang = currentLanguage()

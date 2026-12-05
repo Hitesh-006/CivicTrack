@@ -157,6 +157,8 @@ test('issues are shared on WhatsApp with a ready message, or as an image', async
   await mockSupabase(page, { issue, place, complaints: [complaint()] })
   await page.goto(`/issues/${ID}`)
   const share = page.getByRole('group', { name: 'Share' })
+  // The ward name arrives a moment after the issue; the share text includes it once it has.
+  await expect(share.getByRole('link', { name: 'Share on WhatsApp' })).toHaveAttribute('href', /Shivajinagar/)
   const href = await share.getByRole('link', { name: 'Share on WhatsApp' }).getAttribute('href')
   const text = decodeURIComponent(href!.replace('https://wa.me/?text=', ''))
   expect(text.split('\n')).toEqual([

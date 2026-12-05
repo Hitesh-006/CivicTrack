@@ -257,7 +257,7 @@ type Props = { issue: IssueDetail; place: IssuePlace | null; signedIn: boolean; 
 
 /**
  * "Take it to the authority": a ready message, the official channels for this place, and the public list of
- * complaints filed. CivicTrack never sends anything itself.
+ * complaints filed. Drushtikona never sends anything itself.
  */
 export function ComplaintsSection({ issue, place, signedIn, url }: Props) {
   const { t } = useTranslation()

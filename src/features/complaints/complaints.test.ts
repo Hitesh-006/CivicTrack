@@ -31,15 +31,15 @@ const now = new Date('2026-12-05T12:00:00+05:30')
 
 describe('complaint message', () => {
   it('has everything an official needs, in plain text', () => {
-    const text = complaintMessage(issue, ward, 'https://civictrack.example/issues/1', i18n.getFixedT('en'), 'en', now)
+    const text = complaintMessage(issue, ward, 'https://drushtikona.example/issues/1', i18n.getFixedT('en'), 'en', now)
     expect(text.split('\n')).toEqual([
       'Complaint: Pothole – Deep pothole near the bus stop',
       '',
       'Area: Shivajinagar (ward 12), Bengaluru Central, Bengaluru',
       'Location: 12.975600, 77.605000 (map: https://www.google.com/maps?q=12.975600,77.605000)',
       'Details: Two-wheelers swerve into traffic to avoid it.',
-      'Reported by residents on CivicTrack on 1 Nov 2026, open for 34 days. Residents supporting it: 7.',
-      'Photos and updates: https://civictrack.example/issues/1',
+      'Reported by residents on Drushtikona on 1 Nov 2026, open for 34 days. Residents supporting it: 7.',
+      'Photos and updates: https://drushtikona.example/issues/1',
       '',
       'Please fix this and share the complaint number. Thank you.',
     ])

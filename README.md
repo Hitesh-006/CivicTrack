@@ -1,4 +1,7 @@
-# CivicTrack
+# Drushtikona
+
+Drushtikona (ದೃಷ್ಟಿಕೋನ, "perspective") was called CivicTrack until December 2026. The repository, the npm package name and
+two browser storage keys (`civictrack.language`, `civictrack.recovery`) keep the old name, so saved settings are not lost.
 
 From reporting civic problems to understanding neighbourhood health.
 
@@ -133,7 +136,7 @@ ward city, e.g. `Bengaluru`), a district (`scope = 'district'`, place = the dist
     update public.authority_channels set value = '919480685700', checked_on = '2027-01-10',
       source_url = 'https://…' where scope = 'city' and place = 'Bengaluru' and kind = 'whatsapp';
 
-Only add numbers you have checked on an official or news source, and keep the source link. CivicTrack never
+Only add numbers you have checked on an official or news source, and keep the source link. Drushtikona never
 sends complaints itself; residents send them and record the complaint number.
 
 ## Nightly photo cleanup
@@ -184,7 +187,7 @@ Turn on both together: if only Supabase enforces it, sign-in forms cannot succee
 
 ## Languages
 
-CivicTrack is available in English, Kannada, Hindi, Tamil, Telugu, Malayalam, Marathi and Bengali. The language picker is in the header (public pages) and the sidebar (signed-in pages). The choice is remembered in the browser; otherwise the browser's language is used, then English.
+Drushtikona is available in English, Kannada, Hindi, Tamil, Telugu, Malayalam, Marathi and Bengali. The language picker is in the header (public pages) and the sidebar (signed-in pages). The choice is remembered in the browser; otherwise the browser's language is used, then English.
 
 **Translation status.** English is the source. The other seven were written by an AI model and have **not** been checked by native speakers, so the app shows a notice on those languages. Before a public launch, have a native speaker go through each file in `src/i18n/locales/` and then set `reviewed: true` for that language in `src/i18n/languages.ts` (this removes the notice).
 

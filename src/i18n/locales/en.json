@@ -35,8 +35,8 @@
     "areas": "Report cards"
   },
   "layout": {
-    "devNote": "CivicTrack is in development. Pilot area: Bengaluru.",
-    "notAcknowledged": "A report approved by CivicTrack moderators has not been acknowledged by any municipality.",
+    "devNote": "Drushtikona is in development. Pilot area: Bengaluru.",
+    "notAcknowledged": "A report approved by Drushtikona moderators has not been acknowledged by any municipality.",
     "noSupabase": "Supabase is not configured, so accounts will not work. Set the values listed in .env.example.",
     "logoutError": "Could not log out. Try again.",
     "unreviewed": "This translation has not been checked by a native speaker yet. Some wording may be wrong.",
@@ -229,7 +229,7 @@
   },
   "explore": {
     "title": "Explore the map",
-    "intro": "Search for a locality to see verified issues around it. Only reports approved by CivicTrack moderators appear here.",
+    "intro": "Search for a locality to see verified issues around it. Only reports approved by Drushtikona moderators appear here.",
     "notConfigured": "Place search and the map are not configured. Add <code>VITE_GEOAPIFY_API_KEY</code> to <code>.env.local</code> and restart (see README).",
     "useHome": "Use as my home locality",
     "homeSaved": "Saved as your home locality",
@@ -251,7 +251,7 @@
     "statusLabel": "Status",
     "severityLabel": "Severity",
     "reported": "Reported",
-    "approvedNote": "Approved by CivicTrack moderators. Not an acknowledgement by any municipality.",
+    "approvedNote": "Approved by Drushtikona moderators. Not an acknowledgement by any municipality.",
     "inViewTitle": "Issues in this map view",
     "loadingIssues": "Loading issues…",
     "none": "No verified issues in this view. Move or zoom the map, or change the filters.",
@@ -373,7 +373,7 @@
   },
   "timeline": {
     "caption": "Example: the history of one road segment",
-    "note": "Illustration of how CivicTrack will record a repeat problem. Not real reports.",
+    "note": "Illustration of how Drushtikona will record a repeat problem. Not real reports.",
     "e1": {
       "date": "12 Jan",
       "title": "Pothole reported",
@@ -402,7 +402,7 @@
   },
   "landing": {
     "heroTitle": "A repair isn’t finished until residents say it is.",
-    "heroText": "CivicTrack is a community platform for reporting potholes, garbage, drains and streetlights, and for keeping their history, so repeat damage and false “resolved” claims are easy to see. It starts with Bengaluru.",
+    "heroText": "Drushtikona is a community platform for reporting potholes, garbage, drains and streetlights, and for keeping their history, so repeat damage and false “resolved” claims are easy to see. It starts with Bengaluru.",
     "openDashboard": "Open your dashboard",
     "exploreHoods": "Explore neighbourhoods",
     "moreTitle": "More than a complaint box",
@@ -425,7 +425,7 @@
     },
     "s2": {
       "title": "Review",
-      "text": "Moderators check the report. Approval means it met CivicTrack’s standards, not that a municipality has acknowledged it. Urgent hazards are reviewed first."
+      "text": "Moderators check the report. Approval means it met Drushtikona’s standards, not that a municipality has acknowledged it. Urgent hazards are reviewed first."
     },
     "s3": {
       "title": "Repair evidence",
@@ -454,7 +454,7 @@
     "n2": "Confirm a repair or dispute a false one.",
     "n3": "Share an issue with the responsible authority through its public contact or complaint links.",
     "n4": "No Aadhaar or government ID is needed. Phone numbers, emails and home addresses are never shown publicly.",
-    "standsTitle": "Where CivicTrack stands",
+    "standsTitle": "Where Drushtikona stands",
     "standsText": "Accounts, profiles and issue reporting work today. Moderation, verification and scoring are being built in stages.",
     "example": "Example"
   },
@@ -492,7 +492,7 @@
       "unclear": "The photo or map pin does not show the problem clearly. Please report again with a clearer photo or exact location.",
       "duplicate": "This problem has already been reported and is on the public map.",
       "personal": "The report contains personal information or abusive content.",
-      "outside": "This location is outside the area CivicTrack currently covers."
+      "outside": "This location is outside the area Drushtikona currently covers."
     },
     "noteLabel": "Reason shown to the reporter",
     "noteHint": "Pick a reason above or write your own (3–500 characters). Be polite and specific.",
@@ -648,7 +648,7 @@
       "complaint_updated": "Complaint updated"
     },
     "roles": {
-      "system": "CivicTrack, automatically",
+      "system": "Drushtikona, automatically",
       "moderator": "A moderator",
       "reporter": "The reporter",
       "resident": "A resident"
@@ -713,7 +713,7 @@
       "progress": "Work started",
       "escalate": "Record an escalation",
       "decide": "Settle the fix check",
-      "escalateHint": "CivicTrack does not contact authorities. Record a complaint you filed yourself, for example on BBMP Sahaaya, so residents can follow it.",
+      "escalateHint": "Drushtikona does not contact authorities. Record a complaint you filed yourself, for example on BBMP Sahaaya, so residents can follow it.",
       "authority": "Filed with",
       "reference": "Complaint number (optional)",
       "note": "Note (optional, public)",
@@ -770,7 +770,7 @@
     "howTitle": "How is this score worked out?",
     "how1": "Only public reports count: ones a moderator approved. Pending and rejected reports are left out. With fewer than {{min}} issues published in the last 180 days there is no score, because a handful of reports would swing it.",
     "how2": "The score is a weighted average of four parts, each 0 to 100: fix rate 40 %, fix speed 20 % (7 days or less scores 100, 90 days or more scores 0), backlog 25 % and problems not coming back 15 %. A part with no data is left out and the other weights are scaled up.",
-    "how3": "70 or more is Good, 40 to 69 is Fair, below 40 Needs attention. The score shows how well reported problems get fixed, not how many problems an area has: a quiet area with few reports may simply have fewer people using CivicTrack.",
+    "how3": "70 or more is Good, 40 to 69 is Fair, below 40 Needs attention. The score shows how well reported problems get fixed, not how many problems an area has: a quiet area with few reports may simply have fewer people using Drushtikona.",
     "surveysWaiting": "Surveys waiting for your answer: {{n}}",
     "trend": {
       "title": "Last six months",
@@ -786,7 +786,7 @@
     "waitingLongest": "Waiting longest"
   },
   "surveys": {
-    "intro": "Short surveys about your area, set up by CivicTrack moderators. You can answer each one once. Answers are stored without your name, and totals are shown only after {{min}} people have answered.",
+    "intro": "Short surveys about your area, set up by Drushtikona moderators. You can answer each one once. Answers are stored without your name, and totals are shown only after {{min}} people have answered.",
     "noHome": "Surveys are for the area around your home place. Set your home place to see them.",
     "empty": "No surveys for your area right now.",
     "loadError": "Could not load surveys.",
@@ -894,7 +894,7 @@
     "adminsOnly": "Only admins can manage the team.",
     "addTitle": "Give someone a role",
     "email": "Their account email",
-    "emailHint": "They must already have a CivicTrack account with this email.",
+    "emailHint": "They must already have a Drushtikona account with this email.",
     "role": "Role",
     "roles": {
       "moderator": "Moderator",
@@ -911,7 +911,7 @@
     "removeLabel": "Remove the {{role}} role from {{name}}",
     "errors": {
       "forbidden": "Only admins can do that.",
-      "not_found": "No CivicTrack account uses that email.",
+      "not_found": "No Drushtikona account uses that email.",
       "already_has_role": "They already have that role.",
       "own_admin": "You cannot remove your own admin role. Ask another admin.",
       "invalid": "Enter a valid email.",
@@ -963,10 +963,10 @@
   },
   "complaints": {
     "title": "Take it to the authority",
-    "intro": "CivicTrack does not send complaints for you. Send the message below through an official channel, then add the complaint number here so everyone can follow it.",
+    "intro": "Drushtikona does not send complaints for you. Send the message below through an official channel, then add the complaint number here so everyone can follow it.",
     "introResolved": "This problem is fixed. Complaints filed while it was open are listed here.",
     "filedTitle": "Complaints filed: {{n}}",
-    "trustNote": "Residents add these themselves. CivicTrack cannot check complaint numbers with the authority.",
+    "trustNote": "Residents add these themselves. Drushtikona cannot check complaint numbers with the authority.",
     "loadError": "Could not load complaint details. Try again later.",
     "step1": "1. The message",
     "step2": "2. Send it to the authority",
@@ -1048,7 +1048,7 @@
       "area": "Area: {{place}}",
       "location": "Location: {{latitude}}, {{longitude}} (map: {{map}})",
       "details": "Details: {{text}}",
-      "reported": "Reported by residents on CivicTrack on {{date}}, open for {{days}} days. Residents supporting it: {{n}}.",
+      "reported": "Reported by residents on Drushtikona on {{date}}, open for {{days}} days. Residents supporting it: {{n}}.",
       "photos": "Photos and updates: {{url}}",
       "ask": "Please fix this and share the complaint number. Thank you."
     }
@@ -1056,7 +1056,7 @@
   "cards": {
     "title": "Report cards",
     "intro": "A public report card for every ward and district where official boundaries are loaded: how many problems are open, how fast they get fixed, and how complaints to the authority went. Built only from approved reports.",
-    "coverageTitle": "Where CivicTrack has official areas",
+    "coverageTitle": "Where Drushtikona has official areas",
     "loadError": "Could not load report cards. Try again.",
     "wardsLoaded": "Wards: {{n}}",
     "districtsLoaded": "Districts: {{n}}",
@@ -1087,13 +1087,13 @@
     "openEmpty": "No open problems reported here.",
     "authority": {
       "title": "Complaints to the authority",
-      "scope": "Complaints residents filed in the last 12 months, as they recorded them on CivicTrack.",
+      "scope": "Complaints residents filed in the last 12 months, as they recorded them on Drushtikona.",
       "none": "No complaints recorded here yet.",
       "filed": "filed",
       "answered": "answered by the authority",
       "waiting": "no answer after 30 days",
       "closedOpen": "closed by the authority, problem still open",
-      "note": "\"Closed but still open\" means the authority marked the complaint done while neighbours have not confirmed a fix on CivicTrack."
+      "note": "\"Closed but still open\" means the authority marked the complaint done while neighbours have not confirmed a fix on Drushtikona."
     }
   }
 }

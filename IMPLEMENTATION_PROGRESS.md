@@ -86,7 +86,7 @@
 - [x] Any signed-in resident can mark an open issue as fixed with 1–4 "after" photos (5 claims a day; a week's wait after a claim on that issue is turned down)
 - [x] Neighbours answer "fixed / still there": 3 confirmations resolve it (1 when the reporter or a moderator made the claim), with no more than half as many "still there"; the reporter's answer settles it; 3 "still there" send it back to its previous status
 - [x] Moderators can confirm, dispute or remove a claim with a public reason; removing hides its photos
-- [x] Moderators record "work started" and escalations (authority and complaint number). CivicTrack does not contact any authority itself
+- [x] Moderators record "work started" and escalations (authority and complaint number). Drushtikona does not contact any authority itself
 - [x] Recurrence: a report approved within 50 m of a same-category issue resolved in the last year becomes RECURRING and both issues link to each other; such a report cannot be rejected as a duplicate of the fixed one
 - [x] Public history on each issue page (people shown only by role), days open, overdue after 30 days, times the problem came back; "Report it again" opens the report form at the same spot
 - [x] Moderation "Follow-up" tab: open issues, longest without action first
@@ -157,6 +157,12 @@
 - [x] 6 database tests, 12 deliberate-break checks caught; 15 unit tests; 9 browser tests with accessibility scans; all 8 languages
 - [x] Migration applied to the hosted project; checked by you
 
+## Rename to Drushtikona (complete)
+
+- [x] Name shown everywhere: header logo, page title, link previews, share images, complaint messages, all 8 languages (written in Latin letters in every language, so it reads as a name and is spelled one way)
+- [x] Unchanged on purpose: repository, npm package name, database, and the browser storage keys (saved language and password-reset state keep working)
+- [x] Checked by you
+
 ## Phases 10–12
 
 Not started.
@@ -164,10 +170,10 @@ Not started.
 ## Known limitations
 
 - Wards are loaded only for Greater Bengaluru and districts only for Karnataka; elsewhere the neighbourhood is a circle and the map uses squares. District shapes are simplified (about 20 m), so a pin right on a district border can be counted in the neighbouring district. Survey eligibility uses the home place people enter; it cannot be verified.
-- The Civic Health Index measures how reported problems get fixed, not how many problems exist; areas with few CivicTrack users show "not enough reports".
+- The Civic Health Index measures how reported problems get fixed, not how many problems exist; areas with few Drushtikona users show "not enough reports".
 - "After" photos are public as soon as a claim is made, before anyone checks them; moderators can remove a claim and its photos. Location of a claim photo is not verified (EXIF is stripped for privacy).
 - Recurrence uses distance and category only (50 m, one year); road-segment matching comes with the road-segment analysis phase.
-- Complaints are filed by residents through official channels and recorded here by hand; CivicTrack has no connection to Sahaaya, Janaspandana or other systems and cannot check complaint numbers or statuses. Official numbers change; they are checked by hand and dated.
+- Complaints are filed by residents through official channels and recorded here by hand; Drushtikona has no connection to Sahaaya, Janaspandana or other systems and cannot check complaint numbers or statuses. Official numbers change; they are checked by hand and dated.
 - Link previews on WhatsApp show the site's general title, not each issue, because the app is a single-page site without a server to build per-page previews; the share image carries the details instead.
 - Report limits are checked in the database; Turnstile is the only protection against automated sign-ups until Supabase Auth limits are tuned.
 - Road-segment analysis comes in a later phase.

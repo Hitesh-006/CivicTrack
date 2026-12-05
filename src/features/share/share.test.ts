@@ -33,7 +33,7 @@ describe('sharing', () => {
   it('makes safe file names in any script', () => {
     expect(fileSlug('Deep pothole / near "stop"')).toBe('Deep-pothole-near-stop')
     expect(fileSlug('ಶಿವಾಜಿನಗರ (ವಾರ್ಡ್ 12)')).toBe('ಶಿವಾಜಿನಗರ-ವಾರ್ಡ್-12')
-    expect(fileSlug('///')).toBe('civictrack')
+    expect(fileSlug('///')).toBe('drushtikona')
   })
 })
 

@@ -9,7 +9,7 @@ export function Logo() {
         <path d="M9 22 11 2M15 22 13 2" stroke="white" strokeWidth="1.6" strokeLinecap="round" fill="none" />
         <path d="M12 20v-3M12 13v-3M12 6V4" stroke="oklch(0.83 0.16 90)" strokeWidth="1.4" strokeLinecap="round" />
       </svg>
-      CivicTrack
+      Drushtikona
     </Link>
   )
 }
