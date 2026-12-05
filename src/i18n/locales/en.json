@@ -527,7 +527,8 @@
     "followupEmpty": "No open issues.",
     "openDays": "Days open: {{n}}",
     "quietDays": "Days since last action: {{n}}",
-    "escalations": "Escalations: {{n}}"
+    "escalations": "Escalations: {{n}}",
+    "feedbackTab": "Feedback"
   },
   "issue": {
     "reporterBadge": "Reporter",
@@ -586,7 +587,8 @@
       "issue_resolved": "“{{title}}” is resolved. The fix was confirmed.",
       "resolution_disputed": "Your fix claim on “{{title}}” was not confirmed.",
       "issue_recurred": "“{{title}}” was fixed, but the problem has been reported again.",
-      "complaint_answered": "The authority answered a complaint about “{{title}}”. Check whether it is really fixed."
+      "complaint_answered": "The authority answered a complaint about “{{title}}”. Check whether it is really fixed.",
+      "feedback_answered": "A moderator answered your feedback."
     }
   },
   "contributions": {
@@ -978,7 +980,6 @@
     "photoTip": "On WhatsApp, attach a photo too. The link in the message also shows the photos.",
     "noChannels": "We have no checked official channel for this place yet. You can still file with your local office and add the number below.",
     "seeCoverage": "See where channels are available.",
-    "wrongNumber": "Numbers change. If one does not work, tell a moderator in a comment.",
     "loginToRecord": "Log in to add the complaint number",
     "checked": "Checked {{date}}.",
     "source": "Source",
@@ -1051,7 +1052,8 @@
       "reported": "Reported by residents on Drushtikona on {{date}}, open for {{days}} days. Residents supporting it: {{n}}.",
       "photos": "Photos and updates: {{url}}",
       "ask": "Please fix this and share the complaint number. Thank you."
-    }
+    },
+    "reportWrong": "Not working? Tell us"
   },
   "cards": {
     "title": "Report cards",
@@ -1095,5 +1097,137 @@
       "closedOpen": "closed by the authority, problem still open",
       "note": "\"Closed but still open\" means the authority marked the complaint done while neighbours have not confirmed a fix on Drushtikona."
     }
+  },
+  "feedback": {
+    "intro": "Tell the moderators about a problem with the app, a wrong number or boundary, or a city you want added. Only you and the moderators see what you send.",
+    "kindLegend": "What is it about?",
+    "kinds": {
+      "bug": {
+        "label": "Something is broken",
+        "hint": "A page, button or map that does not work."
+      },
+      "idea": {
+        "label": "An idea",
+        "hint": "Something that would make the app more useful."
+      },
+      "wrong_channel": {
+        "label": "Wrong complaint number",
+        "hint": "A WhatsApp number, helpline or website that does not work."
+      },
+      "wrong_place": {
+        "label": "Wrong map information",
+        "hint": "A ward or district boundary or name that is wrong."
+      },
+      "city_request": {
+        "label": "Add my city",
+        "hint": "Ward maps or complaint channels for your city."
+      },
+      "other": {
+        "label": "Something else",
+        "hint": "Anything that does not fit above."
+      }
+    },
+    "chooseKind": "Choose what it is about.",
+    "fromPage": "Sent from:",
+    "bodyLabel": "Your message",
+    "bodyHint": "10 to 2000 characters. Do not include phone numbers or other personal details.",
+    "prefillChannel": "This channel does not work: {{about}}. What happened: ",
+    "errors": {
+      "rate_limit": "You have sent 5 messages today. Try again tomorrow.",
+      "invalid": "Check your message and try again.",
+      "forbidden": "Log in again to send feedback.",
+      "not_found": "This feedback is no longer available.",
+      "unknown": "Something went wrong. Try again."
+    },
+    "sent": "Sent. You will get a notification when a moderator answers.",
+    "sending": "Sending…",
+    "send": "Send feedback",
+    "mineTitle": "Your feedback",
+    "loadError": "Could not load feedback. Try again.",
+    "mineEmpty": "You have not sent any feedback yet.",
+    "status": {
+      "new": "Waiting",
+      "planned": "Planned",
+      "done": "Done",
+      "declined": "Not planned"
+    },
+    "replyFrom": "Moderator's answer, {{date}}",
+    "inbox": {
+      "filter": "Show feedback that is",
+      "sentFrom": "Sent from {{page}}",
+      "openIssue": "Open the issue",
+      "channel": "Channel reported",
+      "channelHow": "Check the number on its source. To fix it, change it in a new database migration (see README, \"Official complaint channels\").",
+      "reply": "Answer (optional)",
+      "replyHint": "The sender sees this. 3 to 1000 characters.",
+      "mark": {
+        "planned": "Mark planned",
+        "done": "Mark done",
+        "declined": "Not planned"
+      },
+      "saved": "Saved. The sender has been told.",
+      "empty": "Nothing here."
+    }
+  },
+  "systemStatus": {
+    "intro": "Checks run from your browser now, and figures that show how quickly reports are handled.",
+    "checksTitle": "Services right now",
+    "checking": "Checking…",
+    "checkAgain": "Check again",
+    "summaryOk": "Everything answered.",
+    "summaryProblem": "Something is slow or not answering. Details below.",
+    "checks": {
+      "website": {
+        "name": "Website",
+        "built": "You are using the version built on {{date}}.",
+        "ok": "You are using it now."
+      },
+      "database": {
+        "name": "Reports and maps data",
+        "what": "Reports, comments, wards and report cards."
+      },
+      "signin": {
+        "name": "Sign-in",
+        "what": "Logging in, registering and password resets."
+      },
+      "photos": {
+        "name": "Photo storage",
+        "what": "Uploading and showing photos."
+      },
+      "map": {
+        "name": "Map pictures",
+        "what": "The map background and place search."
+      }
+    },
+    "states": {
+      "ok": "Working",
+      "slow": "Slow",
+      "down": "Not answering",
+      "off": "Not set up"
+    },
+    "ms": "{{n}} ms",
+    "allDown": "Nothing answered. Your internet connection may be down; check it and try again.",
+    "checksNote": "A service counts as slow above {{ms}} ms. These checks show what your browser sees right now; they are not a history.",
+    "activityTitle": "How reports are being handled",
+    "activityError": "Could not load the figures. Try again later.",
+    "underHour": "under 1 h",
+    "hours": "{{n}} h",
+    "figures": {
+      "pending": "reports waiting for a moderator",
+      "oldestPending": "longest wait right now",
+      "medianReview": "typical review time (last 30 days)",
+      "published7d": "reports published in the last 7 days",
+      "resolved30d": "problems confirmed fixed in the last 30 days",
+      "publishedTotal": "public reports in total"
+    },
+    "cleanup": {
+      "title": "Nightly photo cleanup",
+      "never": "Has not run yet, or is not set up.",
+      "ok": "Last ran {{date}} and worked.",
+      "failed": "Last ran {{date}} and failed. Last run that worked: {{ok}}.",
+      "failedNever": "Last ran {{date}} and failed. It has not worked yet.",
+      "late": "It has not worked for 2 days or more."
+    },
+    "noHistory": "Drushtikona has no uptime history yet. If something stays broken, tell the moderators through Feedback."
   }
 }

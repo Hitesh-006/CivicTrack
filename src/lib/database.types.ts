@@ -109,6 +109,7 @@ export type NotificationKind =
   | 'resolution_disputed'
   | 'issue_recurred'
   | 'complaint_answered'
+  | 'feedback_answered'
 
 export type AppNotification = {
   id: number
@@ -353,6 +354,51 @@ export type CoverageRow = {
   channels: number
 }
 
+export type FeedbackKind = 'bug' | 'idea' | 'wrong_channel' | 'wrong_place' | 'city_request' | 'other'
+export type FeedbackStatus = 'new' | 'planned' | 'done' | 'declined'
+
+export type MyFeedback = {
+  id: string
+  kind: FeedbackKind
+  body: string
+  page: string | null
+  status: FeedbackStatus
+  reply: string | null
+  replied_at: string | null
+  created_at: string
+  channel_authority: string | null
+}
+
+export type FeedbackQueueItem = {
+  id: string
+  kind: FeedbackKind
+  body: string
+  page: string | null
+  status: FeedbackStatus
+  reply: string | null
+  created_at: string
+  sender_name: string | null
+  issue_id: string | null
+  channel_authority: string | null
+  channel_kind: ChannelKind | null
+  channel_value: string | null
+  channel_source: string | null
+  channel_checked: string | null
+}
+
+export type SystemStatus = {
+  server_time: string
+  published_total: number
+  published_7d: number
+  resolved_30d: number
+  pending_now: number
+  oldest_pending_hours: number | null
+  median_review_hours_30d: number | null
+  cleanup_last_run: string | null
+  cleanup_last_ok: boolean | null
+  cleanup_last_success: string | null
+}
+
 export type StaffMember = { user_id: string; display_name: string | null; email: string; roles: AppRole[]; since: string }
 
 export type TrendMonth = { month: string; reported: number; resolved: number }
@@ -514,6 +560,14 @@ export type Database = {
       area_card: { Args: { p_kind: AreaKind; p_code: string }; Returns: AreaCard[] }
       area_index: { Args: Record<never, never>; Returns: AreaIndexEntry[] }
       coverage: { Args: Record<never, never>; Returns: CoverageRow[] }
+      submit_feedback: {
+        Args: { p_kind: FeedbackKind; p_body: string; p_page?: string | null; p_channel?: string | null; p_issue?: string | null }
+        Returns: string
+      }
+      my_feedback: { Args: Record<never, never>; Returns: MyFeedback[] }
+      feedback_queue: { Args: { p_status?: FeedbackStatus }; Returns: FeedbackQueueItem[] }
+      answer_feedback: { Args: { p_feedback: string; p_status: Exclude<FeedbackStatus, 'new'>; p_reply?: string | null }; Returns: undefined }
+      system_status: { Args: Record<never, never>; Returns: SystemStatus[] }
       staff_list: { Args: Record<never, never>; Returns: StaffMember[] }
       grant_role: { Args: { p_email: string; p_role: AppRole }; Returns: string }
       revoke_role: { Args: { p_user: string; p_role: AppRole }; Returns: undefined }

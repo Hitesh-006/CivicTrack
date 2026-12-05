@@ -17,6 +17,6 @@ export function RequireAuth() {
       </p>
     )
   }
-  if (!session) return <Navigate to="/login" replace state={{ from: location.pathname }} />
+  if (!session) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
   return <Outlet />
 }

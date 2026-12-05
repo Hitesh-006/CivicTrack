@@ -13,6 +13,8 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react(), tailwindcss()],
+    // Shown on the status page, so people can tell which release they are using.
+    define: { __BUILD_TIME__: JSON.stringify(new Date().toISOString()) },
     build: {
       rolldownOptions: {
         output: {

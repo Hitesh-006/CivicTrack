@@ -139,10 +139,18 @@ ward city, e.g. `Bengaluru`), a district (`scope = 'district'`, place = the dist
 Only add numbers you have checked on an official or news source, and keep the source link. Drushtikona never
 sends complaints itself; residents send them and record the complaint number.
 
+## Feedback and system status
+
+Signed-in residents send feedback at /feedback; moderators answer it in the Moderation page, Feedback tab, and the
+sender is notified. A "Not working? Tell us" link on each official complaint channel opens the form filled in with
+that channel. /status is public: it checks the database, sign-in, photo storage and map pictures from the visitor's
+browser, and shows how quickly reports are reviewed and when the nightly photo cleanup last ran. For checks when
+nobody has the page open, a free outside monitor (for example UptimeRobot) can watch `/status` or your site address.
+
 ## Nightly photo cleanup
 
 Photos uploaded but never attached to a report or fix claim (for example, the tab was closed) are deleted
-after a day by `.github/workflows/cleanup.yml`, which runs `scripts/cleanup-orphans.mjs` every night.
+after a day by `.github/workflows/cleanup.yml` (each run is recorded and shown on /status), which runs `scripts/cleanup-orphans.mjs` every night.
 It needs two repository secrets (GitHub > Settings > Secrets and variables > Actions):
 `SUPABASE_URL` (your project URL) and `SUPABASE_SERVICE_ROLE_KEY` (Supabase > Project Settings > API keys,
 the secret/service_role key). The key stays in GitHub; never put it in `.env` files or in the app.

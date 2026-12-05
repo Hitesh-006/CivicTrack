@@ -29,6 +29,12 @@ export async function cleanup(supabase, { dryRun = false, log = console.log, max
   return removed
 }
 
+/** Records the run for the public status page. A failure to record never hides the job's own result. */
+export async function recordRun(supabase, ok, detail, log = console.log) {
+  const { error } = await supabase.rpc('record_job_run', { p_job: 'photo_cleanup', p_ok: ok, p_detail: String(detail).slice(0, 300) })
+  if (error) log(`Could not record the run on the status page: ${error.message}`)
+}
+
 if (process.argv[1]?.endsWith('cleanup-orphans.mjs')) {
   const url = process.env.SUPABASE_URL
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY
@@ -37,8 +43,14 @@ if (process.argv[1]?.endsWith('cleanup-orphans.mjs')) {
     process.exit(0)
   }
   const supabase = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
-  cleanup(supabase, { dryRun: process.argv.includes('--dry-run') }).catch((error) => {
-    console.error(error.message)
-    process.exit(1)
-  })
+  const dryRun = process.argv.includes('--dry-run')
+  cleanup(supabase, { dryRun })
+    .then(async (n) => {
+      if (!dryRun) await recordRun(supabase, true, `Deleted ${n} unattached photo(s).`)
+    })
+    .catch(async (error) => {
+      console.error(error.message)
+      if (!dryRun) await recordRun(supabase, false, error.message)
+      process.exit(1)
+    })
 }

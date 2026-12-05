@@ -57,6 +57,12 @@ No custom APIs. The app uses Supabase's client library:
   rejected. Errors: `not_found`, `invalid_input`, `unchanged`. `remove_complaint(p_complaint)`: the filer or a moderator.
 - RPC `area_card(p_kind, p_code)` (ward or district, with complaint figures for the last 365 days), `area_index()`,
   `coverage()`, `district_health(p_district)`, `district_trend(p_district)`: anyone. `issue_timeline` gains `detail`.
+- RPC `submit_feedback(p_kind, p_body, p_page, p_channel, p_issue)`, `my_feedback()`: signed in. Message 10–2000
+  characters; page a path on this site (not `//…`); 5 a day. Errors: `forbidden`, `invalid_input`, `rate_limit`.
+- RPC `feedback_queue(p_status)`, `answer_feedback(p_feedback, p_status, p_reply)`: moderators. Errors: `forbidden`,
+  `invalid_input`, `not_found`.
+- RPC `system_status()`: anyone; public counts and the last photo-cleanup run. `record_job_run(p_job, p_ok, p_detail)`:
+  server key only (used by the nightly job).
 - RPC `staff_list()`, `grant_role(p_email, p_role)`, `revoke_role(p_user, p_role)`: admins. Errors: `forbidden`,
   `not_found`, `already_has_role`, `own_admin`, `invalid_input`.
 - RPC `edit_my_report(p_issue, p_category, p_title, p_description, p_severity)`, `withdraw_my_report(p_issue)`: the

@@ -89,6 +89,13 @@ export type Options = {
   areaCard?: Record<string, unknown> | null
   areaIndex?: unknown[]
   coverage?: unknown[]
+  myFeedback?: unknown[]
+  feedbackQueue?: unknown[]
+  /** Error text feedback calls fail with, e.g. 'rate_limit'. */
+  feedbackError?: string
+  systemStatus?: Record<string, unknown>
+  /** Status page checks: services that do not answer. */
+  servicesDown?: ('auth' | 'storage' | 'database')[]
 }
 
 export async function mockSupabase(page: Page, options: Options = {}) {
@@ -272,6 +279,26 @@ export async function mockSupabase(page: Page, options: Options = {}) {
       case '/rest/v1/rpc/remove_complaint':
         if (options.complaintError) return json({ code: 'P0001', message: options.complaintError }, 400)
         return json(url.pathname.endsWith('record_complaint') ? '66666666-6666-4666-8666-666666666666' : null)
+      case '/rest/v1/rpc/submit_feedback':
+      case '/rest/v1/rpc/answer_feedback':
+        if (options.feedbackError) return json({ code: 'P0001', message: options.feedbackError }, 400)
+        return json(url.pathname.endsWith('submit_feedback') ? '88888888-8888-4888-8888-888888888888' : null)
+      case '/rest/v1/rpc/my_feedback':
+        return json(options.myFeedback ?? [])
+      case '/rest/v1/rpc/feedback_queue':
+        return json(options.feedbackQueue ?? [])
+      case '/rest/v1/rpc/system_status':
+        if (options.servicesDown?.includes('database')) return route.abort('connectionrefused')
+        return json([options.systemStatus ?? {
+          server_time: '2026-12-05T12:00:00Z', published_total: 0, published_7d: 0, resolved_30d: 0, pending_now: 0,
+          oldest_pending_hours: null, median_review_hours_30d: null, cleanup_last_run: null, cleanup_last_ok: null, cleanup_last_success: null,
+        }])
+      case '/auth/v1/health':
+        if (options.servicesDown?.includes('auth')) return route.abort('connectionrefused')
+        return json({ version: 'e2e', name: 'GoTrue' })
+      case '/storage/v1/bucket':
+        if (options.servicesDown?.includes('storage')) return json({ message: 'down' }, 503)
+        return json({ statusCode: '403', error: 'Unauthorized', message: 'not allowed' }, 400)
       case '/rest/v1/rpc/area_card':
         return json(options.areaCard ? [options.areaCard] : [])
       case '/rest/v1/rpc/area_index':

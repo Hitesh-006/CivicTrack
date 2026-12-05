@@ -16,6 +16,7 @@ import {
   ModerationError,
   type DecisionInput,
 } from '@/features/moderation/api'
+import { FeedbackInbox } from '@/features/feedback/FeedbackInbox'
 import { signedPhotoUrls } from '@/features/reports/api'
 import { CommunityError, fetchFlagged, moderateComment } from '@/features/community/api'
 import { daysBetween, fetchFollowup, OVERDUE_DAYS } from '@/features/resolution/api'
@@ -264,7 +265,7 @@ export function ModerationPage() {
   const { t } = useTranslation()
   const client = useQueryClient()
   const { isModerator, isPending: rolesPending, isError: rolesError } = useRoles()
-  const [tab, setTab] = useState<'queue' | 'comments' | 'followup' | 'history'>('queue')
+  const [tab, setTab] = useState<'queue' | 'comments' | 'followup' | 'feedback' | 'history'>('queue')
   const [done, setDone] = useState<string | null>(null)
 
   const queue = useQuery({ queryKey: ['moderation-queue'], queryFn: fetchQueue, enabled: isModerator })
@@ -306,7 +307,7 @@ export function ModerationPage() {
       <p className="mt-1 max-w-[70ch] text-sm text-muted-foreground">{t('moderation.intro')}</p>
 
       <div role="tablist" aria-label={t('moderation.title')} className="mt-5 inline-flex max-w-full overflow-x-auto rounded-full border bg-card p-1">
-        {(['queue', 'comments', 'followup', 'history'] as const).map((key) => (
+        {(['queue', 'comments', 'followup', 'feedback', 'history'] as const).map((key) => (
           <button
             key={key}
             role="tab"
@@ -324,7 +325,9 @@ export function ModerationPage() {
                 ? t('moderation.commentsTab', { n: flagged.data?.length ?? 0 })
                 : key === 'followup'
                   ? t('moderation.followupTab')
-                  : t('moderation.historyTab')}
+                  : key === 'feedback'
+                    ? t('moderation.feedbackTab')
+                    : t('moderation.historyTab')}
           </button>
         ))}
       </div>
@@ -396,6 +399,12 @@ export function ModerationPage() {
               })}
             </ul>
           )}
+        </section>
+      )}
+
+      {tab === 'feedback' && (
+        <section role="tabpanel" className="mt-5">
+          <FeedbackInbox />
         </section>
       )}
 

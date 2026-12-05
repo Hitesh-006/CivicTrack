@@ -1824,3 +1824,69 @@ describe('closing the loop: complaints with the authority', () => {
     ])
   })
 })
+
+describe('feedback', () => {
+  const MOD = '00000000-0000-0000-0000-0000000000d1'
+  beforeAll(async () => {
+    await addUser(MOD, { display_name: 'Mod' })
+    await db.query(`insert into public.user_roles (user_id, role) values ($1, 'moderator')`, [MOD])
+  })
+
+  it('is sent only by signed-in people, with checks and a daily limit', async () => {
+    await expect(as(null, `select submit_feedback('bug', 'The map does not load on my phone.')`)).rejects.toThrow(/permission denied/)
+    await expect(as(ASHA, `select submit_feedback('bug', 'too short')`)).rejects.toThrow(/invalid_input/)
+    await expect(as(ASHA, `select submit_feedback('rant', 'The map does not load on my phone.')`)).rejects.toThrow(/invalid_input/)
+    await expect(as(ASHA, `select submit_feedback('bug', 'The map does not load on my phone.', 'https://evil.example')`)).rejects.toThrow(/invalid_input/)
+    await expect(as(ASHA, `select submit_feedback('bug', 'The map does not load on my phone.', '//evil.example')`)).rejects.toThrow(/invalid_input/)
+    await expect(as(ASHA, `select submit_feedback('wrong_channel', 'This WhatsApp number does not answer.', null, gen_random_uuid())`)).rejects.toThrow(/invalid_input/)
+    const channel = (await db.query<{ id: string }>(`select id from public.authority_channels where kind = 'phone' and value = '1533'`)).rows[0]!.id
+    await as(ASHA, `select submit_feedback('wrong_channel', '  1533 says the number is not in service.  ', '/issues/abc', '${channel}')`)
+    const mine = await as(ASHA, 'select kind, body, page, status, channel_authority from my_feedback()')
+    expect(mine.rows).toEqual([{
+      kind: 'wrong_channel', body: '1533 says the number is not in service.', page: '/issues/abc', status: 'new',
+      channel_authority: 'Greater Bengaluru Authority (GBA)',
+    }])
+    expect((await as(BALA, 'select * from my_feedback()')).rows).toEqual([])
+    await expect(as(ASHA, 'select * from feedback')).rejects.toThrow(/permission denied/)
+    for (let n = 0; n < 4; n++) await as(ASHA, `select submit_feedback('idea', 'Idea number ${n} for the app.')`)
+    await expect(as(ASHA, `select submit_feedback('idea', 'One idea too many today.')`)).rejects.toThrow(/rate_limit/)
+  })
+
+  it('is answered by moderators, and the sender is told', async () => {
+    const id = (await as(BALA, `select submit_feedback('city_request', 'Please add Mysuru wards next.') as id`)).rows[0]!.id as string
+    await expect(as(ASHA, `select * from feedback_queue()`)).rejects.toThrow(/forbidden/)
+    await expect(as(ASHA, `select answer_feedback('${id}', 'done', 'Thanks')`)).rejects.toThrow(/forbidden/)
+    const queue = await as(MOD, `select id, kind, sender_name from feedback_queue('new') where id = '${id}'`)
+    expect(queue.rows).toHaveLength(1)
+    expect(Object.keys((await as(MOD, `select * from feedback_queue('new') limit 1`)).rows[0]!)).not.toContain('user_id')
+    await expect(as(MOD, `select answer_feedback('${id}', 'new')`)).rejects.toThrow(/invalid_input/)
+    await expect(as(MOD, `select answer_feedback(gen_random_uuid(), 'done')`)).rejects.toThrow(/not_found/)
+    await as(MOD, `select answer_feedback('${id}', 'planned', 'Mysuru is next once its ward map is published.')`)
+    expect((await as(BALA, `select status, reply from my_feedback() where id = '${id}'`)).rows).toEqual([
+      { status: 'planned', reply: 'Mysuru is next once its ward map is published.' },
+    ])
+    expect((await as(BALA, `select kind from my_notifications() where kind = 'feedback_answered'`)).rows).toEqual([{ kind: 'feedback_answered' }])
+    expect((await as(MOD, `select count(*)::int as n from feedback_queue('planned') where id = '${id}'`)).rows).toEqual([{ n: 1 }])
+  })
+})
+
+describe('system status', () => {
+  it('shows public counts and when the photo cleanup last ran; only the server key records runs', async () => {
+    const before = (await as(null, 'select * from system_status()')).rows[0]!
+    expect(before.cleanup_last_run).toBeNull()
+    expect(typeof before.published_total).toBe('number')
+    await expect(as(ASHA, `select record_job_run('photo_cleanup', true)`)).rejects.toThrow(/permission denied/)
+    await expect(as(null, 'select * from job_runs')).rejects.toThrow(/permission denied/)
+    await db.exec('set role service_role')
+    try {
+      await db.query(`select record_job_run('photo_cleanup', true, 'Deleted 3 photos')`)
+      await db.query(`select record_job_run('photo_cleanup', false, 'Storage API error')`)
+    } finally {
+      await db.exec('reset role')
+    }
+    const after = (await as(null, 'select cleanup_last_ok, cleanup_last_success is not null as had_success, pending_now from system_status()')).rows[0]!
+    expect(after).toMatchObject({ cleanup_last_ok: false, had_success: true })
+    const pending = (await db.query<{ n: number }>(`select count(*)::int as n from public.issues where status = 'PENDING_REVIEW'`)).rows[0]!.n
+    expect(after.pending_now).toBe(pending)
+  })
+})

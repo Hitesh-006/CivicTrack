@@ -43,7 +43,13 @@ function authorityName(c: Pick<FilingChannel, 'authority' | 'authority_local'>, 
   return lang === 'kn' && c.authority_local ? c.authority_local : c.authority
 }
 
-function ChannelCard({ channel, message, subject }: { channel: FilingChannel; message: string; subject: string }) {
+/** Opens the feedback form already filled in for this channel. */
+function wrongChannelLink(channel: FilingChannel, issueId: string, about: string) {
+  const params = new URLSearchParams({ kind: 'wrong_channel', channel: channel.id, issue: issueId, from: `/issues/${issueId}`, about })
+  return `/feedback?${params.toString()}`
+}
+
+function ChannelCard({ channel, message, subject, issueId }: { channel: FilingChannel; message: string; subject: string; issueId: string }) {
   const { t } = useTranslation()
   const lang = currentLanguage()
   const Icon = kindIcon[channel.kind]
@@ -71,7 +77,10 @@ function ChannelCard({ channel, message, subject }: { channel: FilingChannel; me
         {t('complaints.checked', { date: formatDate(channel.checked_on, lang) })}{' '}
         <a className="underline" href={channel.source_url} target="_blank" rel="noreferrer noopener">
           {t('complaints.source')}
-        </a>
+        </a>{' '}
+        <Link className="underline" to={wrongChannelLink(channel, issueId, `${authorityName(channel, lang)} (${t(`complaints.kinds.${channel.kind}`)} ${number})`)}>
+          {t('complaints.reportWrong')}
+        </Link>
       </p>
     </li>
   )
@@ -365,13 +374,10 @@ export function ComplaintsSection({ issue, place, signedIn, url }: Props) {
             {channels.data && channels.data.length > 0 && (
               <ul className="mt-2 grid gap-2 sm:grid-cols-2">
                 {channels.data.map((c) => (
-                  <ChannelCard key={c.id} channel={c} message={message} subject={subject} />
+                  <ChannelCard key={c.id} channel={c} message={message} subject={subject} issueId={issue.id} />
                 ))}
               </ul>
             )}
-            <p className="mt-2 text-xs text-muted-foreground">
-              {t('complaints.wrongNumber')}
-            </p>
           </div>
 
           <div>

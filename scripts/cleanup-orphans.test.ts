@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 // @ts-expect-error plain JavaScript module
-import { cleanup } from './cleanup-orphans.mjs'
+import { cleanup, recordRun } from './cleanup-orphans.mjs'
 
 function fake(pages: string[][]) {
   const removed: string[][] = []
@@ -28,5 +28,13 @@ describe('orphan photo cleanup', () => {
   it('stops with a clear error when listing fails', async () => {
     const supabase = { rpc: async () => ({ data: null, error: { message: 'permission denied' } }), storage: { from: () => ({}) } }
     await expect(cleanup(supabase, { log: () => undefined })).rejects.toThrow('Listing orphan photos failed: permission denied')
+  })
+  it('records each run for the status page, and survives if recording fails', async () => {
+    const rpc = vi.fn(async () => ({ error: null }))
+    await recordRun({ rpc }, false, 'x'.repeat(400), () => undefined)
+    expect(rpc).toHaveBeenCalledWith('record_job_run', { p_job: 'photo_cleanup', p_ok: false, p_detail: 'x'.repeat(300) })
+    const log = vi.fn()
+    await recordRun({ rpc: async () => ({ error: { message: 'permission denied' } }) }, true, 'ok', log)
+    expect(log).toHaveBeenCalledWith('Could not record the run on the status page: permission denied')
   })
 })

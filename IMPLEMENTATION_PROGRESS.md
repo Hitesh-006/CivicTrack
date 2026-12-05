@@ -10,7 +10,7 @@
 - [x] GitHub repository created, CI passing
 - [x] Connection to the Supabase project verified
 
-## Phase 2 — Database and authentication 
+## Phase 2 — Database and authentication (complete)
 
 - [x] Migration: PostGIS, localities, profiles, roles, audit log, Row Level Security
 - [x] Register, log in, log out, email verification, password reset, protected routes, profile
@@ -163,7 +163,18 @@
 - [x] Unchanged on purpose: repository, npm package name, database, and the browser storage keys (saved language and password-reset state keep working)
 - [x] Checked by you
 
-## Phases 10–12
+## Phase 11 — Feedback and system status (awaiting live verification)
+
+- [x] Feedback page for signed-in residents: what it is about (broken, idea, wrong complaint number, wrong map information, add my city, other), message, own feedback with moderators' answers; private to the sender and moderators; 5 a day
+- [x] "Not working? Tell us" on each official channel on issue pages opens the form already filled in with that channel, the issue and the page; works after logging in too
+- [x] Moderators' Feedback tab: new, planned, done, not planned; the reported channel with its source and check date; answer and status change; the sender gets a notification; logged
+- [x] Links in feedback are limited to paths on this site (never `//…`, which browsers read as another site), checked in the database and the app
+- [x] System status page (public): live checks from the browser for reports data, sign-in, photo storage and map pictures with response times; the version's build date; how reports are handled (waiting for review, longest wait, typical review time, published in 7 days, fixed in 30 days); when the nightly photo cleanup last ran and whether it worked
+- [x] The nightly cleanup records each run (server key only); a failure to record never hides the job's own result
+- [x] 3 database tests, 9 deliberate-break checks caught; 6 unit tests; 7 browser tests with accessibility scans; all 8 languages
+- [ ] Migration applied to the hosted project; checked by you
+
+## Phases 10 and 12
 
 Not started.
 
@@ -182,4 +193,5 @@ Not started.
 - Only the first admin must be created with SQL.
 - Locality is free text at registration; a verified place is chosen on the map page.
 - Browser tests mock Supabase and Geoapify; real-service behaviour is checked by hand.
+- The status page shows checks from the visitor's browser at that moment; there is no uptime history or outside monitor yet.
 - Dark mode is not styled.

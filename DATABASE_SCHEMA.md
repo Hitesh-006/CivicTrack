@@ -51,4 +51,7 @@ caller's rights, so Row Level Security still hides pending and rejected issues. 
   channel, complaint number, `filed_on`, `status`: filed / acknowledged / authority_closed / rejected). Both closed to
   the API roles. `issue_events` gains kinds `complaint_filed` and `complaint_updated`, a `detail` column (what the
   authority did) and `complaint_id` (removing a complaint removes its history entries).
+- `feedback` (sender, kind, message, optional page path / channel / issue, status new / planned / done / declined,
+  moderator reply) and `job_runs` (background job, ok, detail, time; 90 days kept). Both closed to the API roles.
+  `notifications` gains `feedback_id` and the kind `feedback_answered`.
 - Other planned tables are added in the phase that needs them.
