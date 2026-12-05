@@ -2,7 +2,7 @@
 
 From reporting civic problems to understanding neighbourhood health.
 
-**Status:** Phase 8 (verified resolution). Residents report issues; moderators review them; neighbours support and comment on the public issue page. An issue is marked resolved only after neighbours confirm an "after" photo, problems that come back are linked to the earlier fix, and each issue has a public history including escalations recorded by moderators. See IMPLEMENTATION_PROGRESS.md.
+**Status:** Phase 9 (neighbourhood and surveys). My neighbourhood shows a Civic Health Index worked out from public reports around your home place, with the formula on the page; moderators run short area surveys with anonymous totals. Earlier: Phase 8 (verified resolution). Residents report issues; moderators review them; neighbours support and comment on the public issue page. An issue is marked resolved only after neighbours confirm an "after" photo, problems that come back are linked to the earlier fix, and each issue has a public history including escalations recorded by moderators. See IMPLEMENTATION_PROGRESS.md.
 
 ## Run locally
 

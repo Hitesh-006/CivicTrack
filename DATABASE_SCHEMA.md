@@ -38,4 +38,6 @@ caller's rights, so Row Level Security still hides pending and rejected issues. 
   `resolution_votes` and `issue_events` (the public history; `actor_id` is never exposed). None is granted to the API
   roles. Trigger `issues_detect_recurrence` turns an approval near a recently resolved same-category issue into
   RECURRING; `issues_approval_events` writes the first history events.
+- Phase 9 adds `surveys`, `survey_questions`, `survey_responses` (who answered) and `survey_answers` (values only,
+  no user id). None is granted to the API roles. `area_health` and `area_trend` compute figures on the fly.
 - Other planned tables are added in the phase that needs them.

@@ -178,6 +178,63 @@ export type FollowupItem = {
 
 export type ClaimDecision = 'confirm' | 'dispute' | 'remove'
 
+export type AreaRadius = 500 | 1000 | 2000 | 5000
+
+export type OldOpenIssue = {
+  id: string
+  title: string
+  category: IssueCategory
+  severity: number | null
+  status: IssueStatus
+  published_at: string
+}
+
+export type AreaHealth = {
+  published: number
+  resolved: number
+  open_now: number
+  overdue_now: number
+  median_fix_days: number | string | null
+  recurrences: number
+  fix_rate_score: number | null
+  speed_score: number | null
+  backlog_score: number
+  recurrence_score: number | null
+  score: number | null
+  open_by_category: Partial<Record<IssueCategory, number>>
+  oldest_open: OldOpenIssue[]
+}
+
+export type TrendMonth = { month: string; reported: number; resolved: number }
+
+export type SurveyQuestion =
+  | { id: string; ordinal: number; prompt: string; kind: 'rating'; options: null }
+  | { id: string; ordinal: number; prompt: string; kind: 'choice'; options: string[] }
+
+export type Survey = {
+  id: string
+  title: string
+  description: string | null
+  area_label: string
+  opens_at: string
+  closes_at: string
+  is_open: boolean
+  in_my_area: boolean
+  answered: boolean
+  response_count: number
+  questions: SurveyQuestion[]
+}
+
+export type SurveyResult = {
+  question_id: string
+  ordinal: number
+  prompt: string
+  kind: 'rating' | 'choice'
+  options: string[] | null
+  counts: number[]
+  average: number | string | null
+}
+
 export type DuplicateCandidate = {
   id: string
   category: IssueCategory
@@ -268,6 +325,25 @@ export type Database = {
       }
       decide_resolution: { Args: { p_issue: string; p_decision: ClaimDecision; p_note: string }; Returns: IssueStatus }
       followup_queue: { Args: { p_limit?: number }; Returns: FollowupItem[] }
+      area_health: { Args: { p_lat: number; p_lng: number; p_radius_m: AreaRadius }; Returns: AreaHealth[] }
+      area_trend: { Args: { p_lat: number; p_lng: number; p_radius_m: AreaRadius }; Returns: TrendMonth[] }
+      create_survey: {
+        Args: {
+          p_title: string
+          p_description: string | null
+          p_area_label: string
+          p_lat: number
+          p_lng: number
+          p_radius_m: number
+          p_days: number
+          p_questions: { prompt: string; kind: 'rating' | 'choice'; options?: string[] }[]
+        }
+        Returns: string
+      }
+      close_survey: { Args: { p_survey: string }; Returns: undefined }
+      surveys_for_me: { Args: Record<never, never>; Returns: Survey[] }
+      answer_survey: { Args: { p_survey: string; p_answers: Record<string, number> }; Returns: undefined }
+      survey_results: { Args: { p_survey: string }; Returns: SurveyResult[] }
       moderation_queue: { Args: { p_limit?: number }; Returns: QueueItem[] }
       moderation_history: { Args: { p_limit?: number }; Returns: Decision[] }
       duplicate_candidates: { Args: { p_issue: string }; Returns: DuplicateCandidate[] }

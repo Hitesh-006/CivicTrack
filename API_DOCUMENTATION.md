@@ -32,6 +32,13 @@ No custom APIs. The app uses Supabase's client library:
   `decide_resolution(p_issue, 'confirm'|'dispute'|'remove', p_note)`, `followup_queue(p_limit)`: moderators and admins.
   Errors: `forbidden`, `not_found`, `not_open`, `not_pending`, `own_claim`, `reason_required`, `invalid_input`.
 - `moderate_issue` also fails with `invalid_duplicate` when the original is RESOLVED (approve it instead: it becomes a recurrence).
+- RPC `area_health(p_lat, p_lng, p_radius_m)`, `area_trend(p_lat, p_lng, p_radius_m)`: anyone; radius 500, 1000, 2000
+  or 5000 m. Error: `invalid_input`.
+- RPC `surveys_for_me()`, `answer_survey(p_survey, p_answers)`, `survey_results(p_survey)`: signed in. Errors:
+  `not_authenticated`, `not_found`, `closed`, `already_answered`, `answer_first`, `too_few`, `invalid_input`.
+  `p_answers` is an object of question id to number (rating 1–5, choice index from 0).
+- RPC `create_survey(p_title, p_description, p_area_label, p_lat, p_lng, p_radius_m, p_days, p_questions)`,
+  `close_survey(p_survey)`: moderators and admins. Errors: `forbidden`, `invalid_input`, `rate_limit`, `not_open`.
 - Storage bucket `issue-images`: upload to `<random uuid>/<random uuid>.<webp|jpg|png>`; owners read through signed URLs.
 - Cloudflare Turnstile (external, optional): script loaded from challenges.cloudflare.com on sign-in pages only.
 - `GET /auth/v1/health` for the setup check.

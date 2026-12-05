@@ -63,6 +63,12 @@ export type Options = {
   /** Error text resolution calls fail with, e.g. 'cooldown'. */
   resolutionError?: string
   followup?: unknown[]
+  health?: Record<string, unknown>
+  trend?: unknown[]
+  surveys?: unknown[]
+  surveyResults?: unknown[]
+  /** Error text survey calls fail with, e.g. 'already_answered'. */
+  surveyError?: string
 }
 
 export async function mockSupabase(page: Page, options: Options = {}) {
@@ -172,6 +178,24 @@ export async function mockSupabase(page: Page, options: Options = {}) {
         return json(options.timeline ?? [])
       case '/rest/v1/rpc/resolution_state':
         return json(options.resolution ? [options.resolution] : [])
+      case '/rest/v1/rpc/area_health':
+        return json([options.health ?? {
+          published: 0, resolved: 0, open_now: 0, overdue_now: 0, median_fix_days: null, recurrences: 0,
+          fix_rate_score: null, speed_score: null, backlog_score: 100, recurrence_score: null, score: null,
+          open_by_category: {}, oldest_open: [],
+        }])
+      case '/rest/v1/rpc/area_trend':
+        return json(options.trend ?? [])
+      case '/rest/v1/rpc/surveys_for_me':
+        return json(options.surveys ?? [])
+      case '/rest/v1/rpc/survey_results':
+        if (options.surveyError) return json({ code: 'P0001', message: options.surveyError }, 400)
+        return json(options.surveyResults ?? [])
+      case '/rest/v1/rpc/answer_survey':
+      case '/rest/v1/rpc/close_survey':
+      case '/rest/v1/rpc/create_survey':
+        if (options.surveyError) return json({ code: 'P0001', message: options.surveyError }, 400)
+        return json(url.pathname.endsWith('create_survey') ? '99999999-9999-4999-8999-999999999999' : null)
       case '/rest/v1/rpc/followup_queue':
         return json(options.followup ?? [])
       case '/rest/v1/rpc/claim_resolution':

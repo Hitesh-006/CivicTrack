@@ -543,7 +543,8 @@
     "commentLength": "Write between 2 and 1000 characters.",
     "post": "Post comment",
     "posting": "Posting…",
-    "loginToComment": "Log in to comment"
+    "loginToComment": "Log in to comment",
+    "supportCountOne": "Supported by 1 resident"
   },
   "notifications": {
     "title": "Notifications",
@@ -700,5 +701,122 @@
       "decideDone": "Fix check settled."
     },
     "photosLabel": "Photos of the repaired spot (1 to {{max}})"
+  },
+  "neighbourhood": {
+    "aroundHome": "Around your home place",
+    "radius": "Area around your home",
+    "km": "{{n}} km",
+    "noHome": "Set your home place to see your neighbourhood",
+    "noHomeBody": "Everything on this page is worked out for a circle around your home place. Only you can see your home place.",
+    "loadError": "Could not load your neighbourhood.",
+    "chiTitle": "Civic Health Index",
+    "chiScope": "Within {{km}} km of your home, from public reports in the last 180 days.",
+    "notEnough": "Not enough reports yet",
+    "notEnoughBody": "A fair score needs at least {{min}} issues published here in the last 180 days. So far: {{n}}.",
+    "bands": {
+      "good": "Good",
+      "fair": "Fair",
+      "poor": "Needs attention"
+    },
+    "weight": "({{n}} %)",
+    "noData": "No data",
+    "parts": {
+      "fixRate": "Fix rate",
+      "speed": "Fix speed",
+      "backlog": "Backlog",
+      "recurrence": "Problems not coming back"
+    },
+    "facts": {
+      "fixRate": "{{n}} of {{total}} issues published in the last 180 days are fixed.",
+      "nonePublished": "No issues published here in the last 180 days.",
+      "speed": "Half of the confirmed fixes took {{days}} days or less.",
+      "noFixes": "No confirmed fixes yet, so this part is left out.",
+      "backlog": "{{n}} of {{total}} open issues have waited more than 30 days.",
+      "noOpen": "No open issues right now.",
+      "recurrence": "{{n}} of {{total}} recent issues were problems coming back after a fix."
+    },
+    "howTitle": "How is this score worked out?",
+    "how1": "Only public reports count: ones a moderator approved. Pending and rejected reports are left out. With fewer than {{min}} issues published in the last 180 days there is no score, because a handful of reports would swing it.",
+    "how2": "The score is a weighted average of four parts, each 0 to 100: fix rate 40 %, fix speed 20 % (7 days or less scores 100, 90 days or more scores 0), backlog 25 % and problems not coming back 15 %. A part with no data is left out and the other weights are scaled up.",
+    "how3": "70 or more is Good, 40 to 69 is Fair, below 40 Needs attention. The score shows how well reported problems get fixed, not how many problems an area has: a quiet area with few reports may simply have fewer people using CivicTrack.",
+    "surveysWaiting": "Surveys waiting for your answer: {{n}}",
+    "trend": {
+      "title": "Last six months",
+      "legend": "Chart legend",
+      "reported": "Issues published",
+      "resolved": "Fixes confirmed",
+      "alt": "Bar chart of issues published and fixes confirmed in each of the last six months. The same numbers are in the table below.",
+      "table": "Show as a table",
+      "month": "Month"
+    },
+    "openTitle": "Open issues nearby: {{n}}",
+    "openEmpty": "No open issues within {{km}} km of your home.",
+    "waitingLongest": "Waiting longest"
+  },
+  "surveys": {
+    "intro": "Short surveys about your area, set up by CivicTrack moderators. You can answer each one once. Answers are stored without your name, and totals are shown only after {{min}} people have answered.",
+    "noHome": "Surveys are for the area around your home place. Set your home place to see them.",
+    "empty": "No surveys for your area right now.",
+    "loadError": "Could not load surveys.",
+    "otherAreas": "Other areas (visible to moderators)",
+    "open": "Open",
+    "closed": "Closed",
+    "openUntil": "{{area}}. Open until {{date}}",
+    "closedOn": "{{area}}. Closed on {{date}}",
+    "responses": "Answers so far: {{n}}",
+    "thanks": "Thanks, your answer is in.",
+    "ratingLow": "Very poor",
+    "ratingHigh": "Very good",
+    "ratingValue": "{{n}} out of 5",
+    "answerAll": "Answer every question before sending.",
+    "privacy": "Your answers are stored without your name. Totals appear once {{min}} people have answered.",
+    "send": "Send answers",
+    "sending": "Sending…",
+    "tooFew": "Results appear once {{min}} people have answered. So far: {{n}}.",
+    "average": "Average: {{n}} out of 5",
+    "countPct": "{{n}} ({{pct}} %)",
+    "closeNow": "Close survey now",
+    "errors": {
+      "already_answered": "You have already answered this survey.",
+      "closed": "This survey has closed.",
+      "not_open": "This survey is already closed.",
+      "not_found": "This survey is not available for your area.",
+      "too_few": "Not enough answers yet to show results.",
+      "answer_first": "Answer the survey to see its results, or wait until it closes.",
+      "forbidden": "Only moderators can do that.",
+      "rate_limit": "You have reached today’s limit of new surveys. Try again tomorrow.",
+      "invalid": "Some answers or fields are not valid. Check them and try again.",
+      "unknown": "That did not work. Check your connection and try again."
+    },
+    "create": {
+      "open": "New survey",
+      "title": "Create a survey",
+      "done": "Survey published. Residents in the area can answer it now.",
+      "surveyTitle": "Title",
+      "titleError": "Write a title of 5 to 120 characters.",
+      "description": "Description (optional)",
+      "area": "Area",
+      "areaHint": "Residents whose home place is inside this circle can answer. It starts at your own home place; change the centre if needed.",
+      "areaLabel": "Area name shown to residents",
+      "areaError": "Name the area in 2 to 100 characters.",
+      "centreError": "Enter a valid latitude and longitude for the centre.",
+      "radius": "Radius",
+      "days": "Open for",
+      "daysValue": "{{n}} days",
+      "questions": "Questions (up to 5)",
+      "question": "Question {{n}}",
+      "remove": "Remove question {{n}}",
+      "kind": "Answer type for question {{n}}",
+      "kinds": {
+        "rating": "Rating from 1 to 5",
+        "choice": "Pick one option"
+      },
+      "option": "Question {{q}}, option {{n}}",
+      "addOption": "Add option",
+      "addQuestion": "Add question",
+      "promptError": "Write the question in 5 to 200 characters.",
+      "optionsError": "Give 2 to 6 different options, each up to 60 characters.",
+      "publish": "Publish survey"
+    }
   }
 }

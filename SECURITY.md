@@ -43,6 +43,10 @@
   processed. Status changes to IN_PROGRESS, RESOLUTION_PENDING_VERIFICATION and RESOLVED happen only inside these
   functions. The public history shows a role (reporter, resident, moderator), never a person. Removed claims stop their
   photos being readable. Moderator actions are written to `audit_logs`.
+- Neighbourhood and surveys (Phase 9): area figures are aggregates of public issues only, for fixed radii.
+  Survey tables are closed to the API roles. Only moderators create or close surveys (logged in `audit_logs`). Answers
+  are stored in a table with no user id or time; a separate table records who answered, only to prevent double answers.
+  Results are totals, released only after 5 answers. A resident's home place is never shown to others.
 - Signed photo links last 10 minutes.
 
 - Route guards and the reset-page check are interface behaviour. The database and Supabase Auth

@@ -1192,3 +1192,214 @@ describe('verified resolution and recurrence', () => {
     expect(rows).toEqual([{ proname: 'issue_timeline' }, { proname: 'resolution_state' }])
   })
 })
+
+describe('neighbourhood health', () => {
+  const here = { lat: 20.0, lng: 80.0 }
+  const at = (dLat: number) => `extensions.st_point(${here.lng}, ${here.lat + dLat})::extensions.geography`
+  const add = async (values: { status: string; pubDays: number; resolvedDays?: number; category?: string; dLat?: number; recurrenceOf?: string }) => {
+    const { rows } = await db.query<{ id: string }>(
+      `insert into public.issues (category, title, location, status, reviewed_at, resolved_at, recurrence_of)
+       values ($1, 'Health test issue', ${at(values.dLat ?? 0.001)}, $2, now() - make_interval(days => $3),
+               case when $4::int is null then null else now() - make_interval(days => $4::int) end, $5) returning id`,
+      [values.category ?? 'pothole', values.status, values.pubDays, values.resolvedDays ?? null, values.recurrenceOf ?? null],
+    )
+    return rows[0]!.id
+  }
+  const health = async (radius = 1000) =>
+    (await as(null, `select * from area_health(${here.lat}, ${here.lng}, ${radius})`)).rows[0]!
+
+  it('gives no score until 5 issues were published in the last 180 days, but shows the parts', async () => {
+    const a = await add({ status: 'RESOLVED', pubDays: 20, resolvedDays: 16 })
+    await add({ status: 'RESOLVED', pubDays: 20, resolvedDays: 6 })
+    await add({ status: 'APPROVED', pubDays: 40 })
+    await add({ status: 'IN_PROGRESS', pubDays: 5, category: 'garbage' })
+    await add({ status: 'RESOLVED', pubDays: 200, resolvedDays: 190 }) // outside the window
+    await add({ status: 'APPROVED', pubDays: 3, dLat: 0.02 }) // about 2.2 km away
+    await db.query(`insert into public.issues (category, title, location) values ('pothole', 'Pending health issue', ${at(0.001)})`)
+
+    expect(await health()).toMatchObject({
+      published: 4, resolved: 2, open_now: 2, overdue_now: 1, recurrences: 0,
+      fix_rate_score: 50, speed_score: 98, backlog_score: 50, recurrence_score: 100, score: null,
+    })
+    expect(Number((await health()).median_fix_days)).toBe(9)
+
+    await add({ status: 'RECURRING', pubDays: 2, recurrenceOf: a })
+    const h = await health()
+    expect(h).toMatchObject({
+      published: 5, resolved: 2, open_now: 3, overdue_now: 1, recurrences: 1,
+      fix_rate_score: 40, speed_score: 98, backlog_score: 67, recurrence_score: 80,
+      // (40×40 + 20×98 + 25×67 + 15×80) / 100 = 64.35
+      score: 64,
+      open_by_category: { pothole: 2, garbage: 1 },
+    })
+    expect((h.oldest_open as { status: string }[]).map((o) => o.status)).toEqual(['APPROVED', 'IN_PROGRESS', 'RECURRING'])
+    expect((await health(5000)).published).toBe(6)
+  })
+
+  it('leaves out parts with no data and scales the other weights', async () => {
+    const lat = 21.0
+    for (let i = 0; i < 5; i++) {
+      await db.query(`insert into public.issues (category, title, location, status, reviewed_at)
+        values ('streetlight', 'Dark street test', extensions.st_point(80, ${lat})::extensions.geography, 'APPROVED', now() - interval '3 days')`)
+    }
+    const { rows } = await as(null, `select score, fix_rate_score, speed_score, backlog_score, recurrence_score from area_health(${lat}, 80, 500)`)
+    // No fixes yet: speed has no data. (40×0 + 25×100 + 15×100) / 80 = 50
+    expect(rows[0]).toEqual({ score: 50, fix_rate_score: 0, speed_score: null, backlog_score: 100, recurrence_score: 100 })
+  })
+
+  it('counts reports and fixes per month for six months', async () => {
+    const { rows } = await as(null, `select reported, resolved from area_trend(${here.lat}, ${here.lng}, 1000)`)
+    expect(rows).toHaveLength(6)
+    expect(rows.reduce((n, r) => n + (r.reported as number), 0)).toBe(5)
+    expect(rows.reduce((n, r) => n + (r.resolved as number), 0)).toBe(2)
+  })
+
+  it('accepts only the offered radii and valid places', async () => {
+    for (const call of [
+      `area_health(${here.lat}, ${here.lng}, 750)`, `area_health(91, 80, 1000)`, `area_health(null, 80, 1000)`,
+      `area_health('NaN', 80, 1000)`, `area_trend(${here.lat}, ${here.lng}, 100000)`,
+    ]) {
+      await expect(as(null, `select * from ${call}`)).rejects.toThrow(/invalid_input/)
+    }
+  })
+})
+
+describe('surveys', () => {
+  const MOD = '00000000-0000-0000-0000-000000000701'
+  const H = ['702', '703', '704', '705', '706', '707'].map((n) => `00000000-0000-0000-0000-000000000${n}`)
+  const FAR = '00000000-0000-0000-0000-000000000708'
+  const NOHOME = '00000000-0000-0000-0000-000000000709'
+  const center = { lat: 22.0, lng: 78.0 }
+  const questions = JSON.stringify([
+    { prompt: 'How safe do you feel walking at night?', kind: 'rating' },
+    { prompt: 'What needs fixing first?', kind: 'choice', options: ['Streetlights', 'Footpaths', 'Garbage'] },
+  ])
+  const create = (uid: string, overrides: Record<string, string> = {}) => {
+    const v = { title: `'Evening safety check'`, description: `'Two quick questions.'`, label: `'Test Nagar'`,
+      lat: String(center.lat), lng: String(center.lng), radius: '1000', days: '14', questions: `'${questions}'::jsonb`, ...overrides }
+    return as(uid, `select create_survey(${v.title}, ${v.description}, ${v.label}, ${v.lat}, ${v.lng}, ${v.radius}, ${v.days}, ${v.questions}) as id`)
+  }
+  let survey = ''
+  let qs: { id: string; kind: string }[] = []
+  const answer = (uid: string, values: Record<string, unknown>) =>
+    as(uid, `select answer_survey('${survey}', '${JSON.stringify(values)}'::jsonb)`)
+  const good = () => ({ [qs[0]!.id]: 4, [qs[1]!.id]: 0 })
+
+  beforeAll(async () => {
+    await addUser(MOD, { display_name: 'Mod' })
+    await db.query(`insert into public.user_roles (user_id, role) values ($1, 'moderator')`, [MOD])
+    for (const [i, id] of H.entries()) {
+      await addUser(id, { display_name: `Home ${i}` })
+      await db.query('update public.profiles set home_lat = $2, home_lng = $3 where id = $1', [id, center.lat + 0.002, center.lng])
+    }
+    await addUser(FAR, { display_name: 'Far' })
+    await db.query('update public.profiles set home_lat = $2, home_lng = $3 where id = $1', [FAR, center.lat + 0.05, center.lng])
+    await addUser(NOHOME, { display_name: 'No home' })
+  })
+
+  it('keeps the survey tables closed and stores answers without a person', async () => {
+    for (const table of ['surveys', 'survey_questions', 'survey_responses', 'survey_answers']) {
+      await expect(as(H[0]!, `select * from ${table}`)).rejects.toThrow(/permission denied/)
+      await expect(as(MOD, `select * from ${table}`)).rejects.toThrow(/permission denied/)
+    }
+    const { rows } = await db.query(`select column_name from information_schema.columns where table_name = 'survey_answers' order by ordinal_position`)
+    expect(rows.map((r) => (r as { column_name: string }).column_name)).toEqual(['survey_id', 'question_id', 'value'])
+  })
+
+  it('lets only moderators create surveys, with valid questions', async () => {
+    await expect(create(H[0]!)).rejects.toThrow(/forbidden/)
+    await expect(as(null, `select create_survey('x','x','x',1,1,1000,1,'[]')`)).rejects.toThrow(/permission denied/)
+    const bad = (q: unknown) => `'${JSON.stringify(q)}'::jsonb`
+    const cases: Record<string, string>[] = [
+      { questions: bad([]) },
+      { questions: bad(Array.from({ length: 6 }, () => ({ prompt: 'Is it fine here?', kind: 'rating' }))) },
+      { questions: bad([{ prompt: 'Pick one please', kind: 'choice', options: ['Only one'] }]) },
+      { questions: bad([{ prompt: 'Pick one please', kind: 'choice', options: ['Same', 'same'] }]) },
+      { questions: bad([{ prompt: 'Pick one please', kind: 'choice', options: ['A', ''] }]) },
+      { questions: bad([{ prompt: 'Hi', kind: 'rating' }]) },
+      { questions: bad([{ prompt: 'Is it fine here?', kind: 'essay' }]) },
+      { title: `'Hey'` }, { label: `''` }, { days: '61' }, { radius: '100' }, { lat: '95' },
+    ]
+    for (const overrides of cases) {
+      await expect(create(MOD, overrides)).rejects.toThrow(/invalid_input/)
+    }
+    survey = (await create(MOD)).rows[0]!.id as string
+    expect(survey).toMatch(/^[0-9a-f-]{36}$/)
+    const logs = await db.query(`select action from public.audit_logs where details ->> 'survey_id' = $1`, [survey])
+    expect(logs.rows).toEqual([{ action: 'survey_created' }])
+  })
+
+  it('shows a survey only to residents whose home place is in its area, and to moderators', async () => {
+    const mine = await as(H[0]!, 'select id, is_open, in_my_area, answered, response_count, questions from surveys_for_me()')
+    expect(mine.rows).toHaveLength(1)
+    expect(mine.rows[0]).toMatchObject({ id: survey, is_open: true, in_my_area: true, answered: false, response_count: 0 })
+    qs = mine.rows[0]!.questions as { id: string; kind: string }[]
+    expect(qs.map((q) => q.kind)).toEqual(['rating', 'choice'])
+    expect((await as(FAR, 'select id from surveys_for_me()')).rows).toEqual([])
+    expect((await as(NOHOME, 'select id from surveys_for_me()')).rows).toEqual([])
+    expect((await as(MOD, 'select id, in_my_area from surveys_for_me()')).rows).toContainEqual({ id: survey, in_my_area: false })
+    await expect(as(null, 'select * from surveys_for_me()')).rejects.toThrow(/permission denied/)
+  })
+
+  it('accepts one complete, valid answer per resident in the area', async () => {
+    await expect(answer(FAR, good())).rejects.toThrow(/not_found/)
+    await expect(answer(NOHOME, good())).rejects.toThrow(/not_found/)
+    await expect(answer(H[0]!, { [qs[0]!.id]: 4 })).rejects.toThrow(/invalid_input/)
+    await expect(answer(H[0]!, { [qs[0]!.id]: 6, [qs[1]!.id]: 0 })).rejects.toThrow(/invalid_input/)
+    await expect(answer(H[0]!, { [qs[0]!.id]: 0, [qs[1]!.id]: 0 })).rejects.toThrow(/invalid_input/)
+    await expect(answer(H[0]!, { [qs[0]!.id]: 4, [qs[1]!.id]: 3 })).rejects.toThrow(/invalid_input/)
+    await expect(answer(H[0]!, { [qs[0]!.id]: 2.5, [qs[1]!.id]: 0 })).rejects.toThrow(/invalid_input/)
+    await expect(answer(H[0]!, { [qs[0]!.id]: '4', [qs[1]!.id]: 0 })).rejects.toThrow(/invalid_input/)
+    await expect(answer(H[0]!, { ...good(), [crypto.randomUUID()]: 1 })).rejects.toThrow(/invalid_input/)
+    await answer(H[0]!, good())
+    await expect(answer(H[0]!, good())).rejects.toThrow(/already_answered/)
+    await expect(as(null, `select answer_survey('${survey}', '{}')`)).rejects.toThrow(/permission denied/)
+    expect((await as(H[0]!, 'select answered, response_count from surveys_for_me()')).rows).toEqual([{ answered: true, response_count: 1 }])
+    await db.query(`select set_config('request.jwt.claims', '{"is_anonymous":true}', false)`)
+    try {
+      await expect(answer(H[5]!, good())).rejects.toThrow(/not_authenticated/)
+    } finally {
+      await db.query(`select set_config('request.jwt.claims', '', false)`)
+    }
+  })
+
+  it('shows totals only after 5 answers, and only to people who answered or after closing', async () => {
+    await expect(as(H[0]!, `select * from survey_results('${survey}')`)).rejects.toThrow(/too_few/)
+    await expect(as(MOD, `select * from survey_results('${survey}')`)).rejects.toThrow(/too_few/)
+    await answer(H[1]!, { [qs[0]!.id]: 2, [qs[1]!.id]: 1 })
+    await answer(H[2]!, { [qs[0]!.id]: 4, [qs[1]!.id]: 0 })
+    await answer(H[3]!, { [qs[0]!.id]: 5, [qs[1]!.id]: 2 })
+    await answer(H[4]!, { [qs[0]!.id]: 1, [qs[1]!.id]: 0 })
+    await expect(as(H[5]!, `select * from survey_results('${survey}')`)).rejects.toThrow(/answer_first/)
+    await expect(as(FAR, `select * from survey_results('${survey}')`)).rejects.toThrow(/not_found/)
+    const { rows } = await as(H[0]!, `select kind, counts, average from survey_results('${survey}')`)
+    expect(rows).toEqual([
+      { kind: 'rating', counts: [1, 1, 0, 2, 1], average: '3.2' },
+      { kind: 'choice', counts: [3, 1, 1], average: null },
+    ])
+  })
+
+  it('lets moderators close a survey early; then everyone in the area sees results and nobody can answer', async () => {
+    await expect(as(H[0]!, `select close_survey('${survey}')`)).rejects.toThrow(/forbidden/)
+    await as(MOD, `select close_survey('${survey}')`)
+    await expect(as(MOD, `select close_survey('${survey}')`)).rejects.toThrow(/not_open/)
+    await expect(answer(H[5]!, good())).rejects.toThrow(/closed/)
+    expect((await as(H[5]!, `select count(*)::int as n from survey_results('${survey}')`)).rows).toEqual([{ n: 2 }])
+    expect((await as(H[5]!, 'select is_open from surveys_for_me()')).rows).toEqual([{ is_open: false }])
+  })
+
+  it('limits moderators to 10 new surveys a day', async () => {
+    const before = (await db.query<{ n: number }>(`select count(*)::int as n from public.surveys where created_by = $1`, [MOD])).rows[0]!.n
+    for (let i = before; i < 10; i++) await create(MOD)
+    await expect(create(MOD)).rejects.toThrow(/rate_limit/)
+  })
+
+  it('exposes only the health functions to signed-out visitors', async () => {
+    const { rows } = await db.query(`
+      select proname from pg_proc
+      where pronamespace = 'public'::regnamespace and has_function_privilege('anon', oid, 'execute')
+        and proname in ('area_health', 'area_trend', 'create_survey', 'close_survey', 'surveys_for_me', 'answer_survey', 'survey_results')
+      order by proname`)
+    expect(rows).toEqual([{ proname: 'area_health' }, { proname: 'area_trend' }])
+  })
+})

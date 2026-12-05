@@ -223,7 +223,7 @@ export function IssuePage() {
               </Button>
             )}
             <p className="text-sm" aria-live="polite">
-              {t('issue.supportCount', { n: data.support_count })}
+              {data.support_count === 1 ? t('issue.supportCountOne') : t('issue.supportCount', { n: data.support_count })}
             </p>
             {!signedIn && (
               <Link className={cn(buttonVariants({ variant: 'outline' }))} to="/login" state={{ from: location.pathname }}>

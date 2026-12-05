@@ -6,7 +6,7 @@ import { AdaptiveLayout } from './AdaptiveLayout'
 import { AppShell } from './AppShell'
 import { PublicLayout } from './PublicLayout'
 
-const planned = (id: 'neighbourhood' | 'surveys' | 'feedback' | 'status', phase: number) => (
+const planned = (id: 'feedback' | 'status', phase: number) => (
   <PlannedPage id={id} phase={phase} />
 )
 
@@ -53,9 +53,9 @@ export const router = createBrowserRouter([
               { path: 'dashboard', lazy: async () => ({ Component: (await import('@/pages/DashboardPage')).DashboardPage }) },
               { path: 'profile', lazy: async () => ({ Component: (await import('@/pages/ProfilePage')).ProfilePage }) },
               { path: 'report', lazy: async () => ({ Component: (await import('@/pages/ReportPage')).ReportPage }) },
-              { path: 'neighbourhood', element: planned('neighbourhood', 9) },
+              { path: 'neighbourhood', lazy: async () => ({ Component: (await import('@/pages/NeighbourhoodPage')).NeighbourhoodPage }) },
               { path: 'my-reports', lazy: async () => ({ Component: (await import('@/pages/MyReportsPage')).MyReportsPage }) },
-              { path: 'surveys', element: planned('surveys', 9) },
+              { path: 'surveys', lazy: async () => ({ Component: (await import('@/pages/SurveysPage')).SurveysPage }) },
               { path: 'feedback', element: planned('feedback', 11) },
               { path: 'notifications', lazy: async () => ({ Component: (await import('@/pages/NotificationsPage')).NotificationsPage }) },
               { path: 'moderation', lazy: async () => ({ Component: (await import('@/pages/ModerationPage')).ModerationPage }) },
