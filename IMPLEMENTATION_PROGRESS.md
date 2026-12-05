@@ -58,7 +58,7 @@
 - [x] Browser tests for switching, persistence and no horizontal overflow in each language
 - [x] Native-speaker review of the seven non-English files (they are AI-written; the app says so on screen)
 
-## Phase 6 — Moderation (awaiting live verification)
+## Phase 6 — Moderation (complete)
 
 - [x] `moderate_issue()` is the only way a report leaves pending review: approve (with category/severity correction) or reject with a reason shown to the reporter
 - [x] Reports decided once only (row lock); moderators cannot judge their own reports
@@ -70,7 +70,7 @@
 - [x] 12 database tests, 7 deliberate-break checks caught; 6 browser tests; all 8 languages
 - [x] Migration applied to the hosted project; approve and reject checked by you with two accounts
 
-## Phase 7 — Community participation (awaiting live verification)
+## Phase 7 — Community participation (complete)
 
 - [x] Public issue page `/issues/:id` with photos, status and comments; reporter identity never shown
 - [x] Supports: one per account, can be withdrawn, not on your own report, 100 a day
@@ -81,7 +81,7 @@
 - [x] 14 database tests, 12 deliberate-break checks caught; 7 browser tests; all 8 languages
 - [x] Migration applied to the hosted project; checked by you with two accounts
 
-## Phase 8 — Verified resolution, recurrence and escalation history (awaiting live verification)
+## Phase 8 — Verified resolution, recurrence and escalation history (complete)
 
 - [x] Any signed-in resident can mark an open issue as fixed with 1–4 "after" photos (5 claims a day; a week's wait after a claim on that issue is turned down)
 - [x] Neighbours answer "fixed / still there": 3 confirmations resolve it (1 when the reporter or a moderator made the claim), with no more than half as many "still there"; the reporter's answer settles it; 3 "still there" send it back to its previous status
@@ -92,7 +92,7 @@
 - [x] Moderation "Follow-up" tab: open issues, longest without action first
 - [x] Six new notification types for the reporter and supporters; two new badges (Fix spotter, Trusted verifier)
 - [x] 14 database tests, 20 deliberate-break checks caught; 10 browser tests; all 8 languages
-- [ ] Migration applied to the hosted project; checked by you with three accounts
+- [x] Migration applied to the hosted project; checked by you with three accounts
 
 ## Phases 9–12
 
