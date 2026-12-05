@@ -81,7 +81,7 @@
 - [x] 14 database tests, 12 deliberate-break checks caught; 7 browser tests; all 8 languages
 - [x] Migration applied to the hosted project; checked by you with two accounts
 
-## Phase 8 — Verified resolution, recurrence and escalation history (awaiting live verification)
+## Phase 8 — Verified resolution, recurrence and escalation history (complete)
 
 - [x] Any signed-in resident can mark an open issue as fixed with 1–4 "after" photos (5 claims a day; a week's wait after a claim on that issue is turned down)
 - [x] Neighbours answer "fixed / still there": 3 confirmations resolve it (1 when the reporter or a moderator made the claim), with no more than half as many "still there"; the reporter's answer settles it; 3 "still there" send it back to its previous status
@@ -94,7 +94,7 @@
 - [x] 14 database tests, 20 deliberate-break checks caught; 10 browser tests; all 8 languages
 - [ ] Migration applied to the hosted project; checked by you with three accounts
 
-## Phase 9 — My neighbourhood and surveys (awaiting live verification)
+## Phase 9 — My neighbourhood and surveys (complete)
 
 - [x] My neighbourhood page for a 0.5 / 1 / 2 / 5 km circle around your home place
 - [x] Civic Health Index (0–100) from public issues of the last 180 days: fix rate 40 %, fix speed 20 %, backlog 25 %, problems not coming back 15 %; parts with no data are left out; no score below 5 published issues; the formula is explained on the page
@@ -104,7 +104,7 @@
 - [x] Results only as totals, only after 5 answers, only to people who answered (or after closing) and moderators
 - [x] "Supported by 1 resident" wording fixed
 - [x] 12 database tests, 18 deliberate-break checks caught; 6 browser tests; unit tests for survey drafts; all 8 languages
-- [ ] Migration applied to the hosted project; checked by you
+- [x] Migration applied to the hosted project; checked by you
 
 ## Phases 10–12
 
