@@ -163,7 +163,7 @@
 - [x] Unchanged on purpose: repository, npm package name, database, and the browser storage keys (saved language and password-reset state keep working)
 - [x] Checked by you
 
-## Phase 11 — Feedback and system status (awaiting live verification)
+## Phase 11 — Feedback and system status (complete)
 
 - [x] Feedback page for signed-in residents: what it is about (broken, idea, wrong complaint number, wrong map information, add my city, other), message, own feedback with moderators' answers; private to the sender and moderators; 5 a day
 - [x] "Not working? Tell us" on each official channel on issue pages opens the form already filled in with that channel, the issue and the page; works after logging in too
@@ -172,7 +172,7 @@
 - [x] System status page (public): live checks from the browser for reports data, sign-in, photo storage and map pictures with response times; the version's build date; how reports are handled (waiting for review, longest wait, typical review time, published in 7 days, fixed in 30 days); when the nightly photo cleanup last ran and whether it worked
 - [x] The nightly cleanup records each run (server key only); a failure to record never hides the job's own result
 - [x] 3 database tests, 9 deliberate-break checks caught; 6 unit tests; 7 browser tests with accessibility scans; all 8 languages
-- [ ] Migration applied to the hosted project; checked by you
+- [x] Migration applied to the hosted project; checked by you
 
 ## Phases 10 and 12
 
